@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daikin boiler: pressure and error codes</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1626);--ink:light-dark(#14213d,#e8edf6);--mut:light-dark(#4b5872,#9fb0cc);--card:light-dark(#eef3fa,#16223a);--line:light-dark(#d5deeb,#2a3a58);--acc:light-dark(#1d5fd1,#7fb0ff);--ok:light-dark(#2f7a1c,#8fd16a);--warn:light-dark(#9a5c00,#f0b45a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,46px);font-weight:700}h2{font-size:22px;font-weight:700;margin-bottom:10px}
+.band{padding:clamp(20px,4vw,44px) max(5vw,16px);max-width:1100px;margin:0 auto}
+button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.lead{color:var(--mut);max-width:62ch;margin:10px 0 0}
+.gauge{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:22px}
+.g{background:var(--card);border-radius:12px;padding:12px 14px}.g b{display:block;font:700 24px "Red Hat Display",sans-serif;white-space:nowrap}.g span{font-size:13px;color:var(--mut)}
+.g.key{outline:2px solid var(--ok)}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+</style>
+<header class="band">
+<h1>Daikin boiler: pressure and error codes</h1>
+<p class="lead">For the Daikin D2CND gas combi boilers in our buildings. Pick an error code or a procedure: the parts involved light up on the 3D model and the steps appear below it.</p>
+<div class="gauge">
+<div class="g"><b>0.6 bar</b><span>Boiler shuts down (protection)</span></div>
+<div class="g key"><b>0.8 bar</b><span>Cold fill pressure for systems up to 6 m high (manual)</span></div>
+<div class="g"><b>1.0 bar</b><span>Factory pre-charge of the expansion vessel</span></div>
+<div class="g"><b>2.8 bar</b><span>Heating stops</span></div>
+<div class="g"><b>3.0 bar</b><span>Safety valve releases water</span></div>
+</div>
+<p class="note">Above 6 m of system height: add 0.1 bar per metre (1.5 bar at 13 m). General boiler guides: 1.0–1.5 bar cold, 1.5–2.0 bar with the heating on. Always read the pressure with the system cold.</p>
+</header>
+<style>
+.pick{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+.pick input{flex:1;min-width:150px;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.err{font-size:13px;color:var(--bad);min-height:18px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.filters button.on{background:var(--card);border-color:var(--acc)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:0}
+#chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:36px;padding:4px 9px;border-radius:0 8px 8px 0}
+.chip.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+</style>
+<section class="band" style="padding-top:0">
+<h2>Find your code</h2>
+<div class="pick"><input id="q" placeholder="HJ-09 or Err 9" aria-label="Error code"><button id="go">Search</button></div>
+<div class="err" id="qe"></div>
+<div class="filters">
+<button class="f on" data-t="all">All</button>
+<button class="f" data-t="proc"><span class="dot" style="background:#1d5fd1"></span>Procedures</button>
+<button class="f" data-t="you"><span class="dot" style="background:#4c9a2a"></span>You can fix</button>
+<button class="f" data-t="reset"><span class="dot" style="background:#e39a1d"></span>Reset and watch</button>
+<button class="f" data-t="tech"><span class="dot" style="background:#d93025"></span>Technician</button>
+</div>
+<div id="chips"></div>
+</section>
+<style>
+#c{width:100%;height:440px;border-radius:14px;background:var(--card);overflow:hidden;touch-action:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.hint{font-size:13px;color:var(--mut);margin-top:8px}
+.panel{background:var(--card);border-radius:14px;padding:16px 18px;margin-top:6px}
+#tt{font:700 19px "Red Hat Display",sans-serif}#tb{font-size:14px;font-weight:500;margin-top:4px}#td{font-size:15px;color:var(--mut);margin-top:4px}
+#ts{margin:10px 0 0;padding-left:22px}#ts li{margin:4px 0}
+</style>
+<section class="band" style="padding-top:0">
+<div id="c"></div>
+<div class="hint">Drag to rotate, pinch or scroll to zoom. Flashing amber parts are the ones involved. Tap any part to see its name. Shapes and positions are simplified.</div>
+<div class="ctl">
+<button id="pz">Pause flow</button>
+<button id="rv">Show radiator</button>
+<button id="bt">View from below</button>
+<button id="rs">Reset view</button>
+</div>
+<div class="panel" aria-live="polite">
+<div id="tt">Choose a code or a procedure, or tap a part</div>
+<div id="tb"></div><div id="td"></div><ol id="ts"></ol>
+</div>
+</section>
+<style>
+.src a{color:var(--acc)}.src li{margin:4px 0}
+.warnbox{border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px}
+</style>
+<section class="band" style="padding-top:0">
+<div class="warnbox"><b>Safety.</b> Never open the boiler casing or touch the gas valve, the yellow gas hose or the green electrical terminals. If you smell gas or a CO alarm goes off, leave the flat and call 112. When in doubt, call an authorised Daikin service.</div>
+<h2 style="margin-top:24px">Sources</h2>
+<ul class="src">
+<li><a href="https://www.daikin.eu/content/dam/document-library/installation-manuals/heat/boilers/d2cnd-a1a/D2CND024A(1.4)AB.D2TND0(12.18.24)A4AB_Installation%20manual_3PEN469346-3T_English.pdf">Daikin D2CND / D2TND installation manual (pressures, filling, venting)</a></li>
+<li><a href="https://mcgrp.ru/files/viewer/761644/10">Daikin wall-mounted condensing boiler operation manual, error codes (pages 10–11)</a></li>
+<li><a href="https://heatable.co.uk/new-boilers/advice/what-is-the-ideal-boiler-pressure">Heatable: ideal boiler pressure (general guide)</a></li>
+</ul>
+<p class="note">Error codes come from the operation manual of this Daikin boiler family; a specific model may differ slightly. The reset button location (small left button with the circular arrow) is inferred from the panel icon.</p>
+</section>
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script>
+{
+const RS='Press the reset button on the panel (the small left button with the circular arrow).',TEC='If the code comes back, call a technician.',COLD='Do it with the system cold: heating off on the left dial and radiators cold to the touch.';
+const DRAIN=[COLD,'Put a towel and a cup under the bleed valve: the one with a screwdriver slot, at the top corner opposite the thermostatic valve.','Fit a flat screwdriver in the slot and turn it 1/4 turn anticlockwise. Never more than half a turn.','Air comes out first (hissing), then a thin stream of water. Pressure only drops while water comes out: let it run into the cup.','Watch the boiler display. Close it clockwise, without forcing, once you reach the cold range: 0.8 bar per the manual (systems up to 6 m high), or up to 1.5 bar per general guides.','Wipe it dry and check it does not drip. Also check the blue filling valve is fully closed.','Do not open the other caps on the radiator: they are blind plugs with no valve and would release water under pressure.','If the pressure rises again on its own, the blue valve may be letting water through or the expansion vessel may have lost its charge. Call a technician.'];
+const FILL=[COLD,'Under the boiler, in the middle, turn the blue star-shaped valve very slowly anticlockwise. You will hear water going in.','Watch the display. HJ-09 disappears once pressure goes above 0.8 bar.','Stop at about 0.8 bar, the manual value for systems up to 6 m high (general guides accept up to 1.5 bar cold).','Close it clockwise until firm and check it does not drip.','If you overshoot, drain through a radiator (see "Drain a radiator").','Filling above 1 bar requires adjusting the expansion vessel pre-charge, which is a technician job.'];
+const E=[
+['DRAIN','Drain a radiator when pressure is too high','proc',['purger','radiator','pressure'],DRAIN],
+['FILL','Refill the system when pressure is too low','proc',['fill','pressure'],FILL],
+['PRESSURE','How to check the right pressure','proc',['panel','pressure','expansion'],[COLD+' A reading with the system hot is always higher.','Cold target per the manual: 0.8 bar for systems up to 6 m above the boiler. In a single-floor flat, this is your range.','General boiler guides: 1.0–1.5 bar cold, 1.5–2.0 bar with the heating on.','1.6–1.9 bar is a normal reading with the heating on, but cold it is above both the manual and the guides.','If pressure rises by more than 1 bar between cold and hot, the expansion vessel may need recharging. Call a technician.']],
+['10-64','Gas valve circuit error','reset',['gasvalve'],[RS,TEC]],
+['10-65','Gas valve current error','reset',['gasvalve'],[RS,TEC]],
+['11-64','Ignition does not take place','you',['gashose','gasvalve','burner'],['Check the gas tap on the yellow gas line is open.','Let the boiler try to ignite three times.','After the 3rd failed attempt, press reset.',TEC]],
+['11-65','Flame stabilisation fault','you',['burner'],['Do nothing: wait for the next ignition attempt.',TEC]],
+['11-66','Flame signal lost during safety time','reset',['burner'],['Wait for the 3rd ignition attempt to fail.',RS,TEC]],
+['11-67','Flame lost during operation','you',['burner'],['Temporary error. Wait for the boiler to re-ignite by itself.',TEC]],
+['12-64','Ion control deviation too big','reset',['burner'],['If it does not recover by itself: '+RS,TEC]],
+['12-65','Ignition actuator fault','reset',['burner','gasvalve'],['If it does not recover by itself: '+RS,TEC]],
+['12-66','Ion base value below factory limit','reset',['burner'],[RS,TEC]],
+['12-67','Ion base value above factory limit','reset',['burner'],[RS,TEC]],
+['12-68','Ion base value differs too much from previous','reset',['burner'],['If it does not recover by itself: '+RS,TEC]],
+['12-69','Offset adaptation at limit','tech',['burner'],['The boiler keeps running.','Tell the technician.']],
+['12-70','Offset adaptation not possible','tech',['burner'],['The boiler keeps running.','Tell the technician.']],
+['13-64','Fan speed error','reset',['fan'],['If it does not recover by itself: '+RS,TEC]],
+['13-65','Fan speed error','reset',['fan'],[RS,TEC]],
+['16-64','Flue overheating','reset',['flue','fan'],['Outside, check the flue outlet is clear (ice, nest, cloth).','If needed: '+RS,TEC]],
+['1J-64','High-limit thermostat: overheating','you',['trv','levers','pressure','fill','exchanger'],['Check the radiator thermostatic valves are not at 0 and the valves under the boiler are open.','Check the pressure on the display. If low, follow "Refill".',RS,TEC]],
+['80-01','Return temperature sensor fault','reset',['returnT'],[RS,TEC]],
+['81-01','Flow temperature sensor fault','reset',['flowT'],[RS,TEC]],
+['81-65','Solar hot water sensor fault','tech',['panel'],['The boiler keeps running.','Call a technician.']],
+['8A-46','Frost protection','you',['exchanger','flowT'],['The boiler will not run while flow water is below 1 °C.','Wait for the code to clear. Warming the room around the boiler helps.']],
+['8H-64','Flow temperature rising too fast','you',['trv','levers','pump'],['Open the radiator thermostatic valves (position 3 to 5) so water can circulate.','Wait for the boiler to restart by itself.',TEC]],
+['8H-65','Flow/return temperature difference too large','you',['trv','levers','pump'],['Open the radiator thermostatic valves enough for water to circulate.',TEC]],
+['E1-64','Flame detected before burner start','reset',['burner','gasvalve'],[RS,TEC]],
+['E1-65','Internal SCOT system error','reset',['panel'],['If it does not recover by itself: '+RS,TEC]],
+['E1-66','Calibration conditions fault','you',['burner'],['No reset needed: wait for the burner to restart.',TEC]],
+['E1-67','Missing calibration','reset',['panel'],[RS,TEC]],
+['E1-68','Ion base value out of limits or saved wrongly','reset',['burner','panel'],[RS,TEC]],
+['E1-69','Parameter CRC error','reset',['panel'],[RS,TEC]],
+['E1-70','Parameter CRC error','reset',['panel'],[RS,TEC]],
+['E1-71','EK lockout failure','tech',['panel'],['Permanent error. Call a technician.']],
+['E1-72','Flame amplifier fault','reset',['burner','panel'],['If it does not recover by itself: '+RS,TEC]],
+['E1-73','Internal board error','reset',['panel'],['If it does not recover by itself: '+RS,TEC]],
+['H9-01','Outside sensor fault','tech',['terminals'],['The boiler keeps running.','Call a technician.']],
+['HC-01','Hot water temperature sensor fault','tech',['platehx'],['The boiler keeps running.','Call a technician.']],
+['HJ-08','High system pressure','you',['purger','radiator','pressure','fill'],DRAIN],
+['HJ-09','Low system pressure','you',['fill','pressure'],FILL],
+['HJ-10','Water pressure sensor fault','tech',['pressure'],['Call a technician.']],
+['J6-01','Flow temperature sensor overheating','you',['flowT','trv','levers','fill'],['Check the radiator thermostatic valves are open.','If pressure is low, follow "Refill".','If needed: '+RS,TEC]],
+['J6-20','Return temperature sensor overheating','reset',['returnT'],['If needed: '+RS,TEC]],
+['J6-21','Return hotter than flow','you',['returnT','flowT'],['No reset needed: the burner restarts by itself shortly.',TEC]],
+['JJ-64','Flue temperature sensor fault','reset',['flue'],[RS,TEC]],
+['U2-01','Supply voltage out of range','tech',['terminals'],['Low voltage: the boiler stops. High voltage: it keeps running.','Call a technician. Do not touch the terminals.']],
+['U4-65','OpenTherm room thermostat disconnected','tech',['terminals'],['The boiler keeps running without the room thermostat.','Call a technician.']],
+['U4-66','CAN-bus timeout','reset',['panel'],['Watch it. If it repeats, call a technician.']],
+['U4-67','Remote reset supervision','you',['panel'],['Switch the boiler off with the blue ring and back on.',TEC]],
+['UH-08','Date and time not set','you',['panel'],['Set date and time in the user menu (t parameters).','Only affects energy metering.']]];
+[['UA-64','Blocked during BCC update'],['UA-65','Board needs a BCC update'],['UA-66','BCC ID inconsistent'],['UA-67','BCC missing'],['UA-68','BCC not compatible with board (ID)'],['UA-69','BCC not compatible with board (firmware)'],['UA-70','BCC update error']].forEach(u=>E.push([u[0],u[1],'tech',['panel'],['Board software problem. Call a technician.']]));
+const TL={proc:['Procedure','var(--acc)','#1d5fd1'],you:['You can fix','var(--ok)','#4c9a2a'],reset:['Reset and watch','var(--warn)','#e39a1d'],tech:['Technician','var(--bad)','#d93025']};
+const LB={DRAIN:'Drain a radiator',FILL:'Refill',PRESSURE:'Right pressure'};
+const tt=document.getElementById('tt'),tb=document.getElementById('tb'),td=document.getElementById('td'),ts=document.getElementById('ts'),chips=document.getElementById('chips');
+let filt='all',cur=null,renderer=null,scene,camera,controls,fly=null,drip,fillFx;const parts={},list=[],flows=[],drops=[];let hl=[];
+const el=document.getElementById('c');
+let homePos,homeTgt;
+try{homePos=new THREE.Vector3(4,1,29);homeTgt=new THREE.Vector3(-3.5,-2,0);renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch(e){renderer=null;el.style.cssText+='display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;height:auto;min-height:120px';el.textContent='The 3D view could not load in this browser. The codes and steps below still work.';}
+if(renderer){
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));el.appendChild(renderer.domElement);
+scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(40,1,0.1,200);camera.position.copy(homePos);
+controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.copy(homeTgt);controls.update();
+scene.add(new THREE.AmbientLight(0xffffff,0.75));const d1=new THREE.DirectionalLight(0xffffff,0.7);d1.position.set(5,-4,10);scene.add(d1);const d2=new THREE.DirectionalLight(0xffffff,0.4);d2.position.set(-4,8,6);scene.add(d2);
+const C={heat:0x378ADD,dhw:0x7F77DD,gas:0xD85A30,ctrl:0x5F5E5A,steel:0xB4B2A9,red:0xE24B4A,fill:0x85B7EB,white:0xF1EFE8};
+const cab=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(8.4,11,3.2)),new THREE.LineBasicMaterial({color:0x888780}));cab.position.set(0,0.5,0);scene.add(cab);
+const UP=new THREE.Vector3(0,1,0),pm=new THREE.MeshBasicMaterial({color:0xffffff}),pg=new THREE.SphereGeometry(0.15,8,6);
+const seg=(a,b,r,mat,g)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length();if(L<0.001)return;const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,8),mat);m.position.copy(a).addScaledVector(d,0.5);m.quaternion.setFromUnitVectors(UP,d.normalize());g.add(m);};
+const pipe=(col,pts,flow,r,g)=>{g=g||scene;r=r||0.12;const v=pts.map(p=>new THREE.Vector3(p[0],p[1],p[2]));const mat=new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:0.55});const cp=new THREE.CurvePath();
+for(let i=0;i<v.length-1;i++){seg(v[i],v[i+1],r,mat,g);cp.add(new THREE.LineCurve3(v[i],v[i+1]));}
+v.forEach(p=>{const s=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),mat);s.position.copy(p);g.add(s);});
+if(flow){const len=cp.getLength(),n=Math.max(3,Math.round(len/1.4));for(let j=0;j<n;j++){const m=new THREE.Mesh(pg,pm);g.add(m);flows.push({cp,m,o:j/n,len});}}};
+const part=(key,geo,pos,rot,col,name,desc,par)=>{const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col}));m.position.set(pos[0],pos[1],pos[2]);if(rot)m.rotation.set(rot[0],rot[1],rot[2]);m.userData={key,name,desc};(par||scene).add(m);(parts[key]=parts[key]||[]).push(m);list.push(m);return m;};
+const B=-5;
+pipe(C.heat,[[-1.6,-9,0],[-1.6,-4.5,0],[-1.6,-4.5,-1.1],[-1.6,3.4,-1.1],[-1.6,3.4,-0.4]],true);
+pipe(C.heat,[[-3.0,2.0,-0.4],[-3.0,2.0,-1.1],[-3.0,-4.5,-1.1],[-3.0,-4.5,0],[-3.0,-9,0]],true);
+pipe(C.heat,[[-3.0,-9,0],[-3.0,-9.8,0],[-6.6,-9.8,0],[-6.6,-7.1,0]],true);
+pipe(C.heat,[[-6.2,-7.1,-0.3],[-6.2,-9.4,-0.3],[-1.6,-9.4,-0.3],[-1.6,-9,0]],true);
+pipe(C.heat,[[-3.0,-1.6,-1.1],[2.3,-1.6,-1.1],[2.3,-1.6,-0.4]],true);
+pipe(C.dhw,[[1.6,-9,0],[1.6,-2.2,0],[1.8,-2.2,0]],true);
+pipe(C.dhw,[[2.8,0.2,0],[3.0,0.2,0],[3.0,-9,0]],true);
+pipe(C.heat,[[1.6,-4.3,0],[1.6,-4.3,0.7],[-1.6,-4.3,0.7],[-1.6,-4.3,0]],false,0.07);
+fillFx=new THREE.Group();fillFx.visible=false;scene.add(fillFx);pipe(0xffffff,[[1.6,-4.3,0],[1.6,-4.3,0.7],[-1.6,-4.3,0.7],[-1.6,-4.3,0]],true,0.02,fillFx);
+pipe(C.gas,[[-0.2,-9,0.4],[-0.2,0.5,0.4],[-0.3,0.5,0.4]],true);
+pipe(C.gas,[[-1.8,5.6,0],[-1.8,8.8,0]],true);
+part('flue',new THREE.CylinderGeometry(0.45,0.45,2.6,20),[-1.8,6.9,0],null,C.gas,'Concentric flue','Exhausts gases and draws in fresh air. The outside outlet must be clear.');
+part('fan',new THREE.CylinderGeometry(0.8,0.8,0.6,24),[-1.8,4.7,0],[Math.PI/2,0,0],C.gas,'Fan','Pushes air to the burner and gases out.');
+part('burner',new THREE.BoxGeometry(3,1.2,1.6),[-1.8,0.5,0],null,C.gas,'Burner and ionisation electrode','Burns the gas; the electrode confirms the flame.');
+part('gasvalve',new THREE.BoxGeometry(0.9,0.9,0.9),[-0.2,-2.6,0.4],null,C.gas,'Gas valve (inside the casing)','Internal gas part. Do not touch.');
+part('gashose',new THREE.TorusGeometry(0.25,0.08,6,12),[-0.2,-6.5,0.4],[Math.PI/2,0,0],0xEF9F27,'Yellow gas hose and gas tap','Gas supply. The tap must stay open.');
+part('exchanger',new THREE.BoxGeometry(3,2.6,1.8),[-1.8,2.6,0],null,C.heat,'Primary heat exchanger','Transfers flame heat to the heating water.');
+part('flowT',new THREE.BoxGeometry(0.4,0.4,0.4),[-3.0,1.0,-1.1],null,0xF0997B,'Flow temperature sensor','Measures water going to the radiators.');
+part('returnT',new THREE.BoxGeometry(0.4,0.4,0.4),[-1.6,1.0,-1.1],null,0x85B7EB,'Return temperature sensor','Measures water coming back from the radiators.');
+part('pump',new THREE.CylinderGeometry(0.55,0.55,0.9,20),[-1.6,-2.4,-1.1],[0,0,Math.PI/2],C.heat,'Circulating pump','Moves the heating water around.');
+part('threeway',new THREE.SphereGeometry(0.5,20,16),[-3.0,-1.6,-1.1],null,C.heat,'Three-way valve','Sends heat to the radiators or to the hot water.');
+part('pressure',new THREE.BoxGeometry(0.5,0.5,0.5),[-1.6,-3.4,-0.6],null,C.heat,'Pressure sensor','Shuts down below 0.6 bar; HJ-09 clears above 0.8; heating stops at 2.8 bar.');
+part('safety',new THREE.CylinderGeometry(0.25,0.25,0.7,16),[-3.0,-3.4,-0.6],null,C.heat,'Safety valve','Releases water above 3 bar.');
+part('expansion',new THREE.CylinderGeometry(0.95,0.95,2,28),[2.9,3.9,-0.6],null,C.heat,'Expansion vessel (7 l)','Factory pre-charge 1 bar. Filling above that needs adjustment by a technician.');
+part('platehx',new THREE.BoxGeometry(1,3,1),[2.3,-1,0],null,C.dhw,'Plate heat exchanger and hot water sensor','Heats tap water.');
+part('dhwflow',new THREE.CylinderGeometry(0.35,0.35,0.7,16),[1.6,-3.2,0],null,C.dhw,'Flow sensor','Detects an open hot tap.');
+const star=new THREE.Shape();for(let i=0;i<12;i++){const a=i/12*Math.PI*2,rr=i%2?0.32:0.55;star[i?'lineTo':'moveTo'](Math.cos(a)*rr,Math.sin(a)*rr);}
+part('fill',new THREE.ExtrudeGeometry(star,{depth:0.3,bevelEnabled:false}),[-0.9,B-0.55,0.7],[Math.PI/2,0,0],C.fill,'Filling valve (blue)','Underneath, in the middle. Anticlockwise opens, clockwise closes.');
+part('terminals',new THREE.BoxGeometry(1.6,0.3,0.4),[-2.6,B-0.15,1.3],null,0x639922,'Electrical terminals (green)','Power, thermostat and outside sensor. Do not touch.');
+[-3.0,-1.6].forEach((x,i)=>part('levers',new THREE.BoxGeometry(0.9,0.25,0.35),[x+0.45,B-0.9,0.35],null,i?C.red:C.steel,'Heating isolation valve ('+(i?'return':'flow')+')','Must stay open.'));
+const R=new THREE.Group();R.position.set(-9.5,-4.6,0);scene.add(R);
+const rad=part('radiator',new THREE.BoxGeometry(4.2,0.3,0.5),[0,1.4,0],null,C.white,'Aluminium sectional radiator','Bleed valve at one top corner, thermostatic valve at the opposite bottom corner.',R);
+for(let s=0;s<8;s++){const fin=new THREE.Mesh(new THREE.BoxGeometry(0.42,2.9,0.6),new THREE.MeshLambertMaterial({color:C.white}));fin.position.set(-1.85+s*0.53,0,0);fin.userData=rad.userData;R.add(fin);parts.radiator.push(fin);list.push(fin);}
+const hdr=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,4.4,12),new THREE.MeshLambertMaterial({color:C.white}));hdr.rotation.z=Math.PI/2;hdr.position.set(0,-1.35,0);R.add(hdr);
+part('purger',new THREE.CylinderGeometry(0.2,0.2,0.35,14),[-2.35,1.4,0],[0,0,Math.PI/2],0xEF9F27,'Bleed valve (top corner)','The one with a screwdriver slot. Anticlockwise opens (1/4 turn), clockwise closes.',R);
+part('radplug',new THREE.CylinderGeometry(0.2,0.2,0.3,14),[2.3,1.4,0],[0,0,Math.PI/2],C.steel,'Blind plug (top, other side)','Cap with no slot and no valve. Do not open.',R);
+part('radplug',new THREE.CylinderGeometry(0.2,0.2,0.3,14),[-2.3,-1.35,0],[0,0,Math.PI/2],C.steel,'Blind plug (bottom)','Cap with no valve. Do not open: water would come out under pressure.',R);
+part('trv',new THREE.CylinderGeometry(0.3,0.3,0.7,16),[3.3,-2.5,0.5],[Math.PI/2,0,0],C.white,'Thermostatic valve (scale 0–5)','At 0 the radiator is closed; 3 to 5 lets water circulate.',R);
+drip=new THREE.Group();drip.visible=false;R.add(drip);
+const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.28,0.6,16,1,true),new THREE.MeshLambertMaterial({color:0x85B7EB,transparent:true,opacity:0.6,side:THREE.DoubleSide}));cup.position.set(-2.55,-0.6,0.2);drip.add(cup);
+for(let i=0;i<6;i++){const dm=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),new THREE.MeshBasicMaterial({color:0x378ADD}));drip.add(dm);drops.push({m:dm,o:i/6});}
+const panel=part('panel',new THREE.BoxGeometry(5,1.4,0.2),[0,-3.9,1.75],null,C.ctrl,'Control panel and board','Shows pressure and codes. Reset: small left button with the circular arrow.');
+const scr=new THREE.Mesh(new THREE.BoxGeometry(1,0.4,0.05),new THREE.MeshBasicMaterial({color:0x9FE1CB}));scr.position.set(0,0.15,0.12);panel.add(scr);
+const rb=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.12,14),new THREE.MeshLambertMaterial({color:0xEF9F27}));rb.rotation.x=Math.PI/2;rb.position.set(-0.5,-0.4,0.14);panel.add(rb);
+[-1.8,1.8].forEach(x=>{const kb=new THREE.Mesh(new THREE.CylinderGeometry(0.33,0.33,0.15,20),new THREE.MeshLambertMaterial({color:0x888780}));kb.rotation.x=Math.PI/2;kb.position.set(x,0,0.15);panel.add(kb);});
+}
+function setHL(keys){hl.forEach(m=>m.material.emissive.setHex(0));hl=[];if(!renderer)return;
+keys.forEach(k=>(parts[k]||[]).forEach(m=>hl.push(m)));
+if(hl.length){const c=new THREE.Vector3();hl.forEach(m=>c.add(m.getWorldPosition(new THREE.Vector3())));c.divideScalar(hl.length);fly={from:controls.target.clone(),to:c,t:0};}}
+function fx(code){if(!renderer)return;drip.visible=(code==='DRAIN'||code==='HJ-08');fillFx.visible=(code==='FILL'||code==='HJ-09');}
+function showErr(e){cur=e[0];tt.textContent=(e[2]==='proc'?'':e[0]+' · ')+e[1];tb.textContent=TL[e[2]][0];tb.style.color=TL[e[2]][1];
+td.textContent='Parts involved: '+e[3].map(k=>parts[k]?parts[k][0].userData.name:k).join(', ')+'.';
+ts.innerHTML='';e[4].forEach(s=>{const li=document.createElement('li');li.textContent=s;ts.appendChild(li);});
+setHL(e[3]);fx(e[0]);document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===e[0]));}
+function drawChips(){chips.innerHTML='';E.forEach(e=>{if(filt!=='all'&&e[2]!==filt)return;const b=document.createElement('button');b.className='chip'+(cur===e[0]?' on':'');b.dataset.c=e[0];b.textContent=LB[e[0]]||e[0];if(LB[e[0]])b.style.fontFamily='inherit';b.style.borderLeft='4px solid '+TL[e[2]][2];b.addEventListener('click',()=>showErr(e));chips.appendChild(b);});}
+drawChips();
+document.querySelectorAll('.f').forEach(b=>b.addEventListener('click',()=>{filt=b.dataset.t;document.querySelectorAll('.f').forEach(x=>x.classList.toggle('on',x===b));drawChips();}));
+const q=document.getElementById('q'),qe=document.getElementById('qe');
+function search(){let v=q.value.trim().toUpperCase().replace(/\s+/g,'').replace(/^ERR/,'');
+if(!v){qe.textContent='Enter a code first';return;}
+if(/^\d+$/.test(v)&&v.length<=2)v='HJ-'+(v.length===1?'0'+v:v);
+if(v.indexOf('-')<0&&v.length>2)v=v.slice(0,2)+'-'+v.slice(2);
+const e=E.find(x=>x[0]===v);if(!e){qe.textContent='Code not found in the manual';return;}qe.textContent='';showErr(e);}
+document.getElementById('go').addEventListener('click',search);q.addEventListener('keydown',ev=>{if(ev.key==='Enter')search();});q.addEventListener('input',()=>{qe.textContent='';});
+if(renderer){
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),dom=renderer.domElement;let down=null;
+dom.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
+dom.addEventListener('pointerup',e=>{if(!down)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(mv>5)return;
+const r=dom.getBoundingClientRect();mouse.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,camera);
+const h=ray.intersectObjects(list,false);if(!h.length)return;const u=h[0].object.userData;
+const rel=E.filter(x=>x[3].indexOf(u.key)>=0).map(x=>LB[x[0]]||x[0]);
+cur=null;drawChips();fx('');tt.textContent=u.name;tb.textContent='';td.textContent=u.desc;
+ts.innerHTML='';if(rel.length){const li=document.createElement('li');li.style.listStyle='none';li.textContent='Related: '+rel.join(', ');ts.appendChild(li);}
+setHL([u.key]);fly=null;});
+let playing=true;const pz=document.getElementById('pz');
+pz.addEventListener('click',()=>{playing=!playing;pz.textContent=playing?'Pause flow':'Resume flow';});
+document.getElementById('rs').addEventListener('click',()=>{fly=null;camera.position.copy(homePos);controls.target.copy(homeTgt);controls.update();});
+document.getElementById('bt').addEventListener('click',()=>{fly=null;camera.position.set(-1,-18,10);controls.target.set(-1.5,-6,0);controls.update();});
+document.getElementById('rv').addEventListener('click',()=>{fly=null;camera.position.set(-9,-3,10);controls.target.set(-9.5,-4.6,0);controls.update();});
+const resize=()=>{const w=el.clientWidth||600,h=el.clientHeight||440;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
+resize();const ro=new ResizeObserver(resize);ro.observe(el);
+let clock=0,last=performance.now(),tot=0;const p=new THREE.Vector3();
+const loop=now=>{requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,0.1);last=now;tot+=dt;if(playing)clock+=dt;
+flows.forEach(f=>{f.cp.getPointAt(((clock*0.9/f.len)+f.o)%1,p);f.m.position.copy(p);});
+if(drip.visible)drops.forEach(d=>{const u=((clock*0.8)+d.o)%1;d.m.position.set(-2.55,1.25-u*1.7,0.2);});
+const k=0.5+0.5*Math.sin(tot*5);hl.forEach(m=>m.material.emissive.setRGB(0.9*k,0.55*k,0.05*k));
+if(fly){fly.t=Math.min(1,fly.t+dt*1.5);const nt=new THREE.Vector3().lerpVectors(fly.from,fly.to,fly.t);const dlt=new THREE.Vector3().subVectors(nt,controls.target);controls.target.copy(nt);camera.position.add(dlt);if(fly.t>=1)fly=null;}
+controls.update();renderer.render(scene,camera);};
+requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>
