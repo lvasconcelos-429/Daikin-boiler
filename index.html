@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caldeira Daikin D2CND: Pressões, Códigos de Erro e Modelo 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f8fafc,#0b1120);
+  --surface:light-dark(#ffffff,#131c31);
+  --card:light-dark(#eef3fa,#192540);
+  --ink:light-dark(#14213d,#e8edf6);
+  --mut:light-dark(#4b5872,#9fb0cc);
+  --line:light-dark(#d5deeb,#273654);
+  --acc:light-dark(#1d5fd1,#6ea8ff);
+  --ok:light-dark(#227a1c,#7ed96a);
+  --warn:light-dark(#a15c00,#f0b45a);
+  --bad:light-dark(#b3261e,#ff8078);
+  --shadow:0 8px 26px rgba(0,0,0,.07);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.15;margin:0}
+h1{font-size:clamp(22px,3.6vw,34px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:20px;font-weight:700;margin-bottom:10px}
+.band{padding:clamp(16px,3vw,32px) max(4vw,16px);max-width:1200px;margin:0 auto}
+button{font:inherit;font-size:14px;min-height:40px;padding:7px 13px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color .15s,transform .15s,background .15s}
+button:hover{border-color:var(--acc);transform:translateY(-1px)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:16px}
+.lang-group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lang-group button{min-height:34px;padding:4px 10px;font-size:12px;font-weight:700}
+.lang-group button.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+.lead{color:var(--mut);max-width:72ch;margin:8px 0 0;font-size:15px}
+.gauge{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:16px}
+.g{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
+.g b{display:block;font:800 22px "Red Hat Display",sans-serif;white-space:nowrap}
+.g span{font-size:13px;color:var(--mut);display:block;margin-top:2px}
+.g.key{border:2px solid var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--surface))}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+
+.pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pick input{flex:1;min-width:180px;font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.pick button#go{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;min-height:44px;padding:8px 18px}
+.err{font-size:13px;color:var(--bad);min-height:20px;margin-top:4px;font-weight:500}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.filters button.on{background:var(--card);border-color:var(--acc);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+#chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:36px;padding:4px 10px;border-radius:6px}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+#c{position:relative;width:100%;height:clamp(400px,54vw,560px);border-radius:16px;background:radial-gradient(ellipse at 50% 40%,rgba(70,110,160,.22),rgba(12,18,30,.35) 75%),linear-gradient(155deg,#182338,#0c121e);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;touch-action:none}
+#hud{position:absolute;top:12px;left:12px;right:12px;pointer-events:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;z-index:5}
+.hud-box{background:rgba(14,22,38,0.84);color:#fff;padding:8px 12px;border-radius:10px;font-size:12px;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.14);box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.hud-lbl{opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.hud-val{font-weight:700;font-size:13px;margin-top:1px}
+
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ctl button{font-weight:500}
+.legend-bar{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);padding:8px 12px;background:var(--card);border-radius:10px;border:1px solid var(--line);margin-bottom:10px}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 4px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin-top:8px;box-shadow:var(--shadow)}
+#tt{font:700 19px "Red Hat Display",sans-serif}
+#tb{font-size:14px;font-weight:600;margin-top:4px}
+#td{font-size:15px;color:var(--mut);margin-top:4px}
+#ts{margin:10px 0 0;padding-left:22px}
+#ts li{margin:5px 0}
+
+.warnbox{border:1px solid var(--bad);border-left:5px solid var(--bad);background:color-mix(in srgb,var(--bad) 7%,var(--surface));border-radius:12px;padding:14px 16px;font-size:14px}
+.src a{color:var(--acc)}
+.src li{margin:5px 0}
+@media(max-width:640px){
+  .hud-box{max-width:calc(50% - 4px);padding:6px 9px}
+  .hud-val{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:12px">
+  <div class="topbar">
+    <div>
+      <h1 id="ui-h1">Caldeira Daikin D2CND: Pressões e Códigos de Erro</h1>
+    </div>
+    <div class="lang-group">
+      <button data-lang="pt" class="active">PT</button>
+      <button data-lang="bg">BG (Български)</button>
+      <button data-lang="en">EN</button>
+      <button id="theme-btn" title="Alternar tema">◐</button>
+    </div>
+  </div>
+  <p class="lead" id="ui-lead">Guia interativo para a caldeira mural a gás Daikin D2CND e radiador. Selecione um código de erro ou procedimento: as peças envolvidas acendem no modelo 3D realista e o passo a passo aparece abaixo.</p>
+
+  <div class="gauge">
+    <div class="g"><b style="color:var(--bad)">0,6 bar</b><span id="g1">A caldeira desliga (proteção)</span></div>
+    <div class="g key"><b style="color:var(--ok)">0,8 bar</b><span id="g2">Enchimento a frio, até 6 m de altura (HJ-09 some acima disso)</span></div>
+    <div class="g"><b>1,0 bar</b><span id="g3">Pré-carga de fábrica do vaso de expansão</span></div>
+    <div class="g"><b style="color:var(--warn)">2,8 bar</b><span id="g4">O aquecimento para automaticamente</span></div>
+    <div class="g"><b style="color:var(--bad)">3,0 bar</b><span id="g5">A válvula de segurança descarrega água</span></div>
+  </div>
+  <p class="note" id="ui-pnote">Acima de 6 m de altura do sistema: somar 0,1 bar por metro (1,5 bar a 13 m). Guias gerais: 1,0–1,5 bar a frio; 1,5–2,0 bar com aquecimento ligado. Leia sempre a pressão com o sistema frio.</p>
+</header>
+
+<section class="band" style="padding-top:0;padding-bottom:14px">
+  <h2 id="ui-find-h2">Consultar código de erro ou procedimento</h2>
+  <div class="pick">
+    <input id="q" placeholder="Ex: HJ-09, HJ-08 ou 11-64" aria-label="Código de erro">
+    <button id="go">Buscar</button>
+  </div>
+  <div class="err" id="qe"></div>
+  <div class="filters">
+    <button class="f on" data-t="all" id="f-all">Todos</button>
+    <button class="f" data-t="proc" id="f-proc"><span class="dot" style="background:#1d5fd1"></span>Procedimentos</button>
+    <button class="f" data-t="you" id="f-you"><span class="dot" style="background:#4c9a2a"></span>Você pode resolver</button>
+    <button class="f" data-t="reset" id="f-reset"><span class="dot" style="background:#e39a1d"></span>Dar reset e observar</button>
+    <button class="f" data-t="tech" id="f-tech"><span class="dot" style="background:#d93025"></span>Chamar técnico</button>
+  </div>
+  <div id="chips"></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div id="c">
+    <div id="hud">
+      <div class="hud-box">
+        <div class="hud-lbl" id="hud-sys-lbl">Sistema Daikin D2CND</div>
+        <div class="hud-val" id="hud-sys-val" style="color:#7fb0ff">Operação Normal · Pressão ~1,0 bar</div>
+      </div>
+      <div class="hud-box" style="text-align:right">
+        <div class="hud-lbl" id="hud-sel-lbl">Peça / Código ativo</div>
+        <div class="hud-val" id="hud-sel-val" style="color:#8fd16a">Toque em uma peça ou código</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint" id="ui-hint">Arraste para girar, pinça ou roda do rato para zoom, dois dedos para mover. As peças piscando em âmbar estão envolvidas no código selecionado.</div>
+
+  <div class="ctl">
+    <button id="pz">Pausar fluxo</button>
+    <button id="cam-front">Vista geral</button>
+    <button id="cam-panel">Painel de controle</button>
+    <button id="cam-bottom">Conexões e válvula azul</button>
+    <button id="cam-rad">Radiador e purgador</button>
+  </div>
+
+  <div class="legend-bar" id="ui-legend">
+    <span><span class="dot" style="background:#378ADD"></span>Aquecimento (Ida/Retorno)</span>
+    <span><span class="dot" style="background:#7F77DD"></span>Água Quente Sanitária (AQS)</span>
+    <span><span class="dot" style="background:#eab308"></span>Gás (Mangueira amarela)</span>
+    <span><span class="dot" style="background:#22c55e"></span>Pode usar / Ajustar</span>
+    <span><span class="dot" style="background:#ef4444"></span>Não mexer / Técnico</span>
+  </div>
+
+  <div class="panel" aria-live="polite">
+    <div id="tt">Escolha um código ou procedimento, ou toque numa peça do modelo 3D</div>
+    <div id="tb"></div>
+    <div id="td"></div>
+    <ol id="ts"></ol>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="warnbox" id="ui-warn"><b>Segurança:</b> Nunca abra a tampa metálica da caldeira nem mexa na válvula de gás Resideo, na mangueira amarela corrugada de gás ou nos bornes elétricos verdes X1M. Se sentir cheiro a gás ou o alarme de CO disparar, saia do apartamento e ligue 112.</div>
+  <h2 style="margin-top:22px" id="ui-src-h2">Fontes e manuais</h2>
+  <ul class="src">
+    <li><a href="https://www.daikin.eu/content/dam/document-library/installation-manuals/heat/boilers/d2cnd-a1a/D2CND0%2828.35%29A1AB.D2CND0%2828.35%29A4AB.D2TND0%2828.35%29A4AB_Installation%20manual_3PEN469346-5U_English.pdf" target="_blank">Manual de instalação Daikin D2CND / D2TND (pressões, enchimento e purga)</a></li>
+    <li><a href="https://mcgrp.ru/files/viewer/761644/10" target="_blank">Manual de operação caldeira mural de condensação Daikin — códigos de erro</a></li>
+    <li><a href="https://heatable.co.uk/new-boilers/advice/what-is-the-ideal-boiler-pressure" target="_blank">Heatable — ideal boiler pressure (guia geral / general guide)</a></li>
+  </ul>
+</section>
+
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script>
+{
+let lang = 'pt';
+try{const s=localStorage.getItem('daikin-lang');if(s&&['pt','bg','en'].includes(s))lang=s;}catch(e){}
+let theme = 'dark';
+try{theme=localStorage.getItem('daikin-theme')||'dark';}catch(e){}
+document.documentElement.dataset.theme = theme;
+const themeBtn = document.getElementById('theme-btn');
+themeBtn.textContent = theme==='dark'?'☀':'◐';
+themeBtn.addEventListener('click',()=>{
+  theme = theme==='dark'?'light':'dark';
+  document.documentElement.dataset.theme = theme;
+  try{localStorage.setItem('daikin-theme',theme);}catch(e){}
+  themeBtn.textContent = theme==='dark'?'☀':'◐';
+});
+
+const UI_TEXT = {
+  pt: {
+    h1: 'Caldeira Daikin D2CND: Pressões e Códigos de Erro',
+    lead: 'Guia interativo para a caldeira mural a gás Daikin D2CND e radiador. Selecione um código de erro ou procedimento: as peças envolvidas acendem no modelo 3D realista e o passo a passo aparece abaixo.',
+    g1: 'A caldeira desliga (proteção)',
+    g2: 'Enchimento a frio, até 6 m de altura (HJ-09 some acima disso)',
+    g3: 'Pré-carga de fábrica do vaso de expansão',
+    g4: 'O aquecimento para automaticamente',
+    g5: 'A válvula de segurança descarrega água',
+    pnote: 'Acima de 6 m de altura do sistema: somar 0,1 bar por metro (1,5 bar a 13 m). Guias gerais: 1,0–1,5 bar a frio; 1,5–2,0 bar com aquecimento ligado. Leia sempre a pressão com o sistema frio.',
+    findH2: 'Consultar código de erro ou procedimento',
+    qPh: 'Ex: HJ-09, HJ-08 ou 11-64',
+    goBtn: 'Buscar',
+    fAll: 'Todos',
+    fProc: '<span class="dot" style="background:#1d5fd1"></span>Procedimentos',
+    fYou: '<span class="dot" style="background:#4c9a2a"></span>Você pode resolver',
+    fReset: '<span class="dot" style="background:#e39a1d"></span>Dar reset e observar',
+    fTech: '<span class="dot" style="background:#d93025"></span>Chamar técnico',
+    hudSysLbl: 'Sistema Daikin D2CND',
+    hudSysNormal: 'Operação Normal · Pressão ~1,0 bar',
+    hudSelLbl: 'Peça / Código ativo',
+    hudSelDefault: 'Toque em uma peça ou código',
+    hint: 'Arraste para girar, pinça ou roda do rato para zoom, dois dedos para mover. As peças piscando em âmbar estão envolvidas no código selecionado.',
+    pzPause: 'Pausar fluxo',
+    pzResume: 'Retomar fluxo',
+    camFront: 'Vista geral',
+    camPanel: 'Painel de controle',
+    camBottom: 'Conexões e válvula azul',
+    camRad: 'Radiador e purgador',
+    legend: '<span><span class="dot" style="background:#378ADD"></span>Aquecimento (Ida/Retorno)</span><span><span class="dot" style="background:#7F77DD"></span>Água Quente Sanitária (AQS)</span><span><span class="dot" style="background:#eab308"></span>Gás (Mangueira amarela)</span><span><span class="dot" style="background:#22c55e"></span>Pode usar / Ajustar</span><span><span class="dot" style="background:#ef4444"></span>Não mexer / Técnico</span>',
+    ttDefault: 'Escolha um código ou procedimento, ou toque numa peça do modelo 3D',
+    warn: '<b>Segurança:</b> Nunca abra a tampa metálica da caldeira nem mexa na válvula de gás Resideo, na mangueira amarela corrugada de gás ou nos bornes elétricos verdes X1M. Se sentir cheiro a gás ou o alarme de CO disparar, saia do apartamento e ligue 112.',
+    srcH2: 'Fontes e manuais',
+    partsInvolved: 'Peças envolvidas: ',
+    related: 'Códigos relacionados: ',
+    errEmpty: 'Digite um código primeiro',
+    errNotFound: 'Código não encontrado no manual'
+  },
+  bg: {
+    h1: 'Газов котел Daikin D2CND: Налягане и кодове за грешки',
+    lead: 'Интерактивно ръководство за стенен газов котел Daikin D2CND и радиатор. Изберете код за грешка или процедура: съответните части светват на 3D модела, а стъпките се показват отдолу.',
+    g1: 'Котелът изключва (защита)',
+    g2: 'Пълнене на студено до 6 м височина (HJ-09 изчезва над това)',
+    g3: 'Фабрично налягане на разширителния съд',
+    g4: 'Отоплението спира автоматично',
+    g5: 'Предпазният клапан изпуска вода',
+    pnote: 'Над 6 м височина: добавете 0,1 bar на метър (1,5 bar при 13 м). Общи препоръки: 1,0–1,5 bar на студено; 1,5–2,0 bar при работещо отопление. Винаги проверявайте налягането на студена система.',
+    findH2: 'Търсене на код за грешка или процедура',
+    qPh: 'Напр.: HJ-09, HJ-08 или 11-64',
+    goBtn: 'Търси',
+    fAll: 'Всички',
+    fProc: '<span class="dot" style="background:#1d5fd1"></span>Процедури',
+    fYou: '<span class="dot" style="background:#4c9a2a"></span>Можете да решите сами',
+    fReset: '<span class="dot" style="background:#e39a1d"></span>Рестарт и наблюдение',
+    fTech: '<span class="dot" style="background:#d93025"></span>Извикайте техник',
+    hudSysLbl: 'Система Daikin D2CND',
+    hudSysNormal: 'Нормална работа · Налягане ~1,0 bar',
+    hudSelLbl: 'Активна част / Код',
+    hudSelDefault: 'Докоснете част или код',
+    hint: 'Плъзнете за завъртане, щипнете или скролнете за мащаб. Мигащите в оранжево части са свързани с избрания код.',
+    pzPause: 'Пауза поток',
+    pzResume: 'Пусни поток',
+    camFront: 'Общ изглед',
+    camPanel: 'Контролен панел',
+    camBottom: 'Връзки и син кран',
+    camRad: 'Радиатор и обезвъздушител',
+    legend: '<span><span class="dot" style="background:#378ADD"></span>Отопление (Подаване/Връщане)</span><span><span class="dot" style="background:#7F77DD"></span>Битова гореща вода (БГВ)</span><span><span class="dot" style="background:#eab308"></span>Газ (Жълт маркуч)</span><span><span class="dot" style="background:#22c55e"></span>Разрешено за ползване</span><span><span class="dot" style="background:#ef4444"></span>Не пипайте / Техник</span>',
+    ttDefault: 'Изберете код или процедура, или докоснете част от 3D модела',
+    warn: '<b>Безопасност:</b> Никога не отваряйте капака на котела и не пипайте газовия клапан Resideo, жълтия гофриран маркуч за газ или зелените клеми X1M. При мирис на газ или аларма за CO напуснете жилището и позвънете на 112.',
+    srcH2: 'Източници и ръководства',
+    partsInvolved: 'Свързани части: ',
+    related: 'Свързани кодове: ',
+    errEmpty: 'Въведете код първо',
+    errNotFound: 'Кодът не е намерен в ръководството'
+  },
+  en: {
+    h1: 'Daikin D2CND Boiler: Pressure & Error Codes',
+    lead: 'Interactive guide for the Daikin D2CND wall-mounted gas combi boiler and radiator. Select an error code or procedure: the involved parts light up on the realistic 3D model and step-by-step instructions appear below.',
+    g1: 'Boiler shuts down (protection)',
+    g2: 'Cold fill pressure up to 6 m height (HJ-09 clears above this)',
+    g3: 'Factory pre-charge of expansion vessel',
+    g4: 'Heating stops automatically',
+    g5: 'Safety relief valve discharges water',
+    pnote: 'Above 6 m system height: add 0.1 bar per metre (1.5 bar at 13 m). General guides: 1.0–1.5 bar cold; 1.5–2.0 bar with heating on. Always check pressure when the system is cold.',
+    findH2: 'Find error code or procedure',
+    qPh: 'e.g. HJ-09, HJ-08 or 11-64',
+    goBtn: 'Search',
+    fAll: 'All',
+    fProc: '<span class="dot" style="background:#1d5fd1"></span>Procedures',
+    fYou: '<span class="dot" style="background:#4c9a2a"></span>You can fix',
+    fReset: '<span class="dot" style="background:#e39a1d"></span>Reset and watch',
+    fTech: '<span class="dot" style="background:#d93025"></span>Call technician',
+    hudSysLbl: 'Daikin D2CND System',
+    hudSysNormal: 'Normal Operation · Pressure ~1.0 bar',
+    hudSelLbl: 'Active Part / Code',
+    hudSelDefault: 'Tap a part or code',
+    hint: 'Drag to rotate, pinch or scroll to zoom, two fingers to pan. Flashing amber parts are involved in the selected code.',
+    pzPause: 'Pause flow',
+    pzResume: 'Resume flow',
+    camFront: 'Overview',
+    camPanel: 'Control panel',
+    camBottom: 'Bottom connections & blue valve',
+    camRad: 'Radiator & bleed valve',
+    legend: '<span><span class="dot" style="background:#378ADD"></span>Heating (Flow/Return)</span><span><span class="dot" style="background:#7F77DD"></span>Domestic Hot Water (DHW)</span><span><span class="dot" style="background:#eab308"></span>Gas (Yellow hose)</span><span><span class="dot" style="background:#22c55e"></span>Safe to use</span><span><span class="dot" style="background:#ef4444"></span>Do not touch / Tech</span>',
+    ttDefault: 'Choose an error code or procedure, or tap any 3D part',
+    warn: '<b>Safety:</b> Never open the boiler casing or touch the Resideo gas valve, the yellow corrugated gas hose, or the green X1M electrical terminals. If you smell gas or a CO alarm sounds, leave the flat and call 112.',
+    srcH2: 'Sources & manuals',
+    partsInvolved: 'Parts involved: ',
+    related: 'Related codes: ',
+    errEmpty: 'Enter a code first',
+    errNotFound: 'Code not found in manual'
+  }
+};
+
+const PARTS_I18N = {
+  pt: {
+    casing: ['Carcaça branca Daikin D2CND', 'Gabinete frontal branco com folha de instruções do fabricante (4P499198-1B) e isolamento acústico/térmico nas laterais.'],
+    flue: ['Exaustão concêntrica (#17)', 'Saída de gases e entrada de ar no topo da caldeira. A saída externa deve ficar sempre livre.'],
+    fan: ['Ventilador de exaustão', 'Empurra o ar para o queimador e expulsa os gases pela chaminé concêntrica.'],
+    burner: ['Queimador e eletrodo de ionização', 'Queima o gás; o eletrodo confirma a presença de chama (erros 11-64 a 12-70).'],
+    gasvalve: ['Válvula de gás Resideo CES 10AF60 (#12)', 'Peça interna atrás da tampa metálica. Nunca abrir a caldeira nem mexer.'],
+    gashose: ['Mangueira amarela corrugada de gás (#11)', 'Alimentação de gás por baixo da caldeira. Não mexer; apenas conferir se o registro geral está aberto no erro 11-64.'],
+    exchanger: ['Permutador de calor principal', 'Transfere o calor da chama para a água do circuito de aquecimento.'],
+    flowT: ['Sensor de temperatura de ida', 'Mede a temperatura da água que sai para os radiadores (erro 81-01 / J6-01).'],
+    returnT: ['Sensor de temperatura de retorno', 'Mede a água que volta dos radiadores (erro 80-01 / J6-20).'],
+    pump: ['Bomba circuladora', 'Faz a água circular pelos radiadores.'],
+    threeway: ['Válvula de 3 vias', 'Direciona o aquecimento para os radiadores ou para o permutador de água quente sanitária (AQS).'],
+    pressure: ['Sensor de pressão de água', 'Desliga abaixo de 0,6 bar; HJ-09 some acima de 0,8 bar; para o aquecimento a 2,8 bar.'],
+    safety: ['Válvula de segurança (3,0 bar)', 'Descarrega água automaticamente se a pressão atingir 3,0 bar.'],
+    expansion: ['Vaso de expansão', 'Pré-carga de fábrica de 1,0 bar. Absorve a dilatação da água quando aquece.'],
+    platehx: ['Permutador de placas (AQS)', 'Aquece a água das torneiras e chuveiro instantaneamente.'],
+    dhwflow: ['Sensor de fluxo AQS', 'Detecta quando uma torneira de água quente é aberta.'],
+    fill: ['Válvula de enchimento azul (#2)', 'Embaixo da caldeira, no centro (estrela azul). Anti-horário abre e sobe a pressão (HJ-09); horário fecha. Abrir devagar e a frio.'],
+    brassD: ['Saída de latão com abertura em D (#18)', 'Ao lado da válvula de enchimento azul, sob a caldeira. Referência.'],
+    terminals: ['Bornes elétricos verdes X1M (#13)', 'Alimentação elétrica e termostato ambiente. Não tocar.'],
+    levers: ['Registros do aquecimento (#9)', 'Alavancas na ida e no retorno dos radiadores (tubos brancos à esquerda). Devem ficar abertas.'],
+    slovarm: ['Filtros Y e registros vermelhos DN15 (#10)', 'Linhas de água fria e quente sanitária (etiqueta Slovarm DN15). Os registros vermelhos ficam abertos.'],
+    radiator: ['Radiador seccional de alumínio', 'Aquecedor do ambiente. Purgador no canto superior esquerdo; válvula termostática à direita.'],
+    purger: ['Purgador do radiador (#1)', 'Peça com fenda no canto superior. Com chave de fenda, 1/4 de volta anti-horário solta ar e água para baixar pressão (HJ-08); horário fecha.'],
+    radplug: ['Bujões cegos do radiador (#14)', 'Tampas sem fenda e sem válvula. NUNCA abrir: soltariam água sob pressão.'],
+    trv: ['Válvula termostática 0–5 (#15)', '0 fecha o radiador; 3 a 5 deixa a água circular. Ruído só nas posições baixas sugere fluxo invertido.'],
+    floorpipe: ['Ligação dupla ao piso (#16)', 'Tubos de ida e retorno do radiador saindo do piso.'],
+    panel: ['Painel preto brilhante e visor (#4–#8)', 'Visor central (#6), botão aquecimento à esquerda (#4), botão AQS à direita (#5), reset à esquerda (#3), menu (#8) e anel azul/vermelho (#7).']
+  },
+  bg: {
+    casing: ['Бял корпус Daikin D2CND', 'Преден панел с инструкция на производителя (4P499198-1B) и изолация отстрани.'],
+    flue: ['Коаксиален димоотвод (#17)', 'Изход за димни газове и вход за свеж въздух отгоре. Външният отвор трябва да е свободен.'],
+    fan: ['Вентилатор', 'Подава въздух към горелката и отвежда газовете навън.'],
+    burner: ['Горелка и йонизационен електрод', 'Изгаря газта; електродът следи пламъка (грешки 11-64 до 12-70).'],
+    gasvalve: ['Газов клапан Resideo CES 10AF60 (#12)', 'Вътрешна част зад капака. Никога не отваряйте котела и не пипайте.'],
+    gashose: ['Жълт гофриран маркуч за газ (#11)', 'Захранване с газ отдолу. Не пипайте; при грешка 11-64 проверете дали газовият кран е отворен.'],
+    exchanger: ['Основен топлообменник', 'Предава топлината от пламъка към водата за отопление.'],
+    flowT: ['Датчик температура подаване', 'Мери температурата на водата към радиаторите (грешка 81-01 / J6-01).'],
+    returnT: ['Датчик температура връщане', 'Мери водата, връщаща се от радиаторите (грешка 80-01 / J6-20).'],
+    pump: ['Циркулационна помпа', 'Движи водата в отоплителния кръг.'],
+    threeway: ['Трипътен вентил', 'Насочва топлината към радиаторите или към пластинчатия топлообменник за БГВ.'],
+    pressure: ['Датчик за налягане на водата', 'Изключва под 0,6 bar; HJ-09 изчезва над 0,8 bar; спира отоплението при 2,8 bar.'],
+    safety: ['Предпазен клапан (3,0 bar)', 'Изпуска вода автоматично при достигане на 3,0 bar.'],
+    expansion: ['Разширителен съд', 'Фабрично напомпен на 1,0 bar. Поема разширението на водата при загряване.'],
+    platehx: ['Пластинчат топлообменник (БГВ)', 'Загрява водата за чешмите и душа.'],
+    dhwflow: ['Датчик за дебит БГВ', 'Отчита пускането на топла вода от кран.'],
+    fill: ['Син кран за пълнене (#2)', 'Отдолу в средата (синя звездичка). Обратно на часовника отваря и вдига налягането (HJ-09); по часовника затваря.'],
+    brassD: ['Месингов извод с D-отвор (#18)', 'До синия кран за пълнене отдолу. Референция.'],
+    terminals: ['Зелени електрически клеми X1M (#13)', 'Захранване и стаен термостат. Не пипайте.'],
+    levers: ['Спирателни кранове отопление (#9)', 'Лостчета на подаващата и връщащата тръба (белите тръби вляво). Трябва да са отворени.'],
+    slovarm: ['Y-филтри и червени кранове DN15 (#10)', 'Линии за студена и топла вода (етикет Slovarm DN15). Червените кранове стоят отворени.'],
+    radiator: ['Алуминиев глидерен радиатор', 'Отоплително тяло. Обезвъздушител горе вляво; термоглава вдясно.'],
+    purger: ['Обезвъздушител на радиатора (#1)', 'Винт с прорез горе. С отвертка 1/4 оборот обратно на часовника изпуска въздух и вода за сваляне на налягането (HJ-08).'],
+    radplug: ['Слепи тапи на радиатора (#14)', 'Тапи без прорез и клапан. НЕ отваряйте: ще изтече вода под налягане.'],
+    trv: ['Термостатичен вентил 0–5 (#15)', '0 затваря радиатора; 3 до 5 позволява циркулация. Шум на ниски степени означава обърнат поток.'],
+    floorpipe: ['Двойна подова връзка (#16)', 'Тръби за подаване и връщане от пода към радиатора.'],
+    panel: ['Черен гланцов панел и дисплей (#4–#8)', 'Дисплей (#6), бутон отопление (#4), БГВ (#5), рестарт вляво (#3), меню (#8) и син/червен пръстен (#7).']
+  },
+  en: {
+    casing: ['Daikin D2CND White Casing', 'Front white cabinet with manufacturer leaflet (4P499198-1B) and side thermal/acoustic insulation.'],
+    flue: ['Concentric Flue (#17)', 'Exhausts combustion gases and draws fresh air at the top. Keep the outside terminal clear.'],
+    fan: ['Exhaust Fan', 'Pushes air to the burner and vents flue gases out.'],
+    burner: ['Burner & Ionisation Electrode', 'Burns gas; electrode monitors flame presence (codes 11-64 to 12-70).'],
+    gasvalve: ['Resideo CES 10AF60 Gas Valve (#12)', 'Internal component behind the front cover. Never open the boiler or touch it.'],
+    gashose: ['Yellow Corrugated Gas Hose (#11)', 'Gas supply under the boiler. Do not touch; only verify the main gas tap is open on error 11-64.'],
+    exchanger: ['Primary Heat Exchanger', 'Transfers burner heat into the heating water circuit.'],
+    flowT: ['Flow Temperature Sensor', 'Measures water leaving toward the radiators (error 81-01 / J6-01).'],
+    returnT: ['Return Temperature Sensor', 'Measures water returning from the radiators (error 80-01 / J6-20).'],
+    pump: ['Circulating Pump', 'Circulates water through the heating loop.'],
+    threeway: ['Three-Way Valve', 'Diverts heat either to the radiators or to the domestic hot water plate exchanger.'],
+    pressure: ['Water Pressure Sensor', 'Shuts down below 0.6 bar; HJ-09 clears above 0.8 bar; stops heating at 2.8 bar.'],
+    safety: ['Safety Relief Valve (3.0 bar)', 'Automatically discharges water if pressure reaches 3.0 bar.'],
+    expansion: ['Expansion Vessel', 'Factory pre-charged to 1.0 bar. Absorbs water expansion when heated.'],
+    platehx: ['Plate Heat Exchanger (DHW)', 'Heats domestic tap water on demand.'],
+    dhwflow: ['DHW Flow Sensor', 'Detects when a hot water tap is opened.'],
+    fill: ['Blue Filling Valve (#2)', 'Underneath in the centre (blue star knob). Anticlockwise opens and raises pressure (HJ-09); clockwise closes. Open slowly when cold.'],
+    brassD: ['Brass D-Port Outlet (#18)', 'Next to the blue filling valve underneath. Reference only.'],
+    terminals: ['Green X1M Electrical Terminals (#13)', 'Mains power and room thermostat wiring. Do not touch.'],
+    levers: ['Heating Isolation Levers (#9)', 'Valves on heating flow and return pipes (left white pipes). Must remain open.'],
+    slovarm: ['Y-Strainers & Red Valves DN15 (#10)', 'Domestic cold and hot water lines (Slovarm DN15 tag). Red handles remain open.'],
+    radiator: ['Aluminium Sectional Radiator', 'Room radiator. Bleed valve at top left corner; thermostatic valve on the right.'],
+    purger: ['Radiator Bleed Valve (#1)', 'Slotted screw at top corner. Turn 1/4 turn anticlockwise with a screwdriver to release air/water and lower pressure (HJ-08).'],
+    radplug: ['Radiator Blind Plugs (#14)', 'Solid caps with no slot or valve. DO NOT open: pressurized water will spray out.'],
+    trv: ['Thermostatic Valve 0–5 (#15)', '0 closes radiator; 3–5 allows flow. Noise only at low settings suggests reversed flow.'],
+    floorpipe: ['Twin Floor Connection (#16)', 'Flow and return pipes rising from the floor into the radiator.'],
+    panel: ['Gloss Black Control Panel (#4–#8)', 'Central display (#6), heating dial (#4), DHW dial (#5), left reset button (#3), menu (#8), and blue/red status ring (#7).']
+  }
+};
+
+const E_DATA = {
+  pt: {
+    RS: 'Pressione o botão de reset no painel (botão pequeno da esquerda com a seta circular, #3).',
+    TEC: 'Se o código voltar a aparecer, chame um técnico autorizado Daikin.',
+    COLD: 'Faça o procedimento com o sistema frio: botão esquerdo do aquecimento no mínimo ("-") e radiadores frios ao toque.',
+    DRAIN: [
+      'Faça com o sistema frio: botão esquerdo no mínimo ("-") e radiadores frios.',
+      'Coloque uma toalha e um copo por baixo do purgador (#1): a peça com fenda no canto superior esquerdo do radiador.',
+      'Encaixe uma chave de fenda e gire 1/4 de volta no sentido anti-horário (nunca mais de meia volta).',
+      'Primeiro sai ar (chiado) e depois um fio de água. A pressão só baixa enquanto sai água: deixe escorrer para o copo.',
+      'Acompanhe o visor (#6). Feche no sentido horário sem forçar ao atingir 0,8 bar (manual até 6 m) ou até 1,5 bar (guias gerais).',
+      'Seque bem e confirme que não pinga e que a válvula azul (#2) está bem fechada.',
+      'Não abra os outros tampões (#14): são bujões cegos sem válvula e soltariam água sob pressão.'
+    ],
+    FILL: [
+      'Faça com o sistema frio: botão esquerdo no mínimo ("-") e radiadores frios.',
+      'Por baixo da caldeira, no centro, gire a válvula azul em estrela (#2) bem devagar no sentido anti-horário. Vai ouvir água entrando.',
+      'Observe o visor (#6): o código HJ-09 desaparece assim que a pressão passar de 0,8 bar.',
+      'Pare por volta de 0,8 bar (valor do manual até 6 m de altura; guias gerais aceitam até 1,5 bar a frio).',
+      'Feche no sentido horário até encostar firme e verifique se não goteja.',
+      'Se passar demais da pressão, drene um pouco pelo purgador do radiador (#1).'
+    ],
+    items: [
+      ['DRAIN','Drenar radiador quando a pressão está alta','proc',['purger','radiator','pressure'],'DRAIN'],
+      ['FILL','Encher o sistema quando a pressão está baixa','proc',['fill','pressure'],'FILL'],
+      ['PRESSURE','Como verificar a pressão correta','proc',['panel','pressure','expansion'],[
+        'Leia sempre com o sistema frio (com aquecimento ligado a pressão sobe naturalmente).',
+        'Alvo a frio segundo o manual Daikin: 0,8 bar para sistemas até 6 m acima da caldeira (apartamento de 1 andar).',
+        'Guias gerais: 1,0–1,5 bar a frio e 1,5–2,0 bar com aquecimento ligado.',
+        'Se a pressão subir mais de 1 bar entre frio e quente, o vaso de expansão pode precisar de recarga.'
+      ]],
+      ['HJ-08','Pressão alta no sistema','you',['purger','radiator','pressure','fill'],'DRAIN'],
+      ['HJ-09','Pressão baixa no sistema (< 0,8 bar)','you',['fill','pressure'],'FILL'],
+      ['HJ-10','Falha no sensor de pressão de água','tech',['pressure'],['Chamar técnico autorizado Daikin.']],
+      ['11-64','Sem ignição (chama não acende)','you',['gashose','gasvalve','burner'],['Confira se o registro da mangueira amarela de gás (#11) está aberto.','Deixe a caldeira tentar acender 3 vezes.','Após a 3ª tentativa sem chama, aperte o botão de reset (#3).','Se voltar a falhar, chame um técnico.']],
+      ['11-67','Chama apagou durante o funcionamento','you',['burner'],['Erro temporário: aguarde a caldeira reacender sozinha.','Se repetir, chame um técnico.']],
+      ['10-64','Erro no circuito da válvula de gás','reset',['gasvalve'],['RS','TEC']],
+      ['10-65','Erro de corrente na válvula de gás','reset',['gasvalve'],['RS','TEC']],
+      ['12-64','Desvio no controle de ionização','reset',['burner'],['Se não recuperar sozinha: RS','TEC']],
+      ['13-64','Erro de velocidade do ventilador','reset',['fan'],['Se não recuperar sozinha: RS','TEC']],
+      ['16-64','Sobreaquecimento na exaustão (chaminé)','reset',['flue','fan'],['Verifique fora se a saída concêntrica (#17) está desobstruída (gelo, ninho, pano).','Se necessário: RS','TEC']],
+      ['1J-64','Termostato limite: sobreaquecimento','you',['trv','levers','pressure','fill','exchanger'],['Confira se as válvulas termostáticas (#15) não estão no 0 e se os registros (#9) estão abertos.','Confira a pressão no visor (#6); se baixa, encha pela válvula azul (#2).','RS','TEC']],
+      ['80-01','Falha no sensor de temperatura de retorno','reset',['returnT'],['RS','TEC']],
+      ['81-01','Falha no sensor de temperatura de ida','reset',['flowT'],['RS','TEC']],
+      ['8A-46','Proteção anticongelamento (< 1 °C)','you',['exchanger','flowT'],['A caldeira não liga enquanto a água estiver abaixo de 1 °C.','Aguarde o código sair; aquecer o ambiente ao redor ajuda.']],
+      ['8H-64','Temperatura de ida subindo rápido demais','you',['trv','levers','pump'],['Abra as válvulas termostáticas dos radiadores (posição 3 a 5, #15) para circular água.','Aguarde reiniciar sozinha.','TEC']],
+      ['8H-65','Diferença ida/retorno muito grande','you',['trv','levers','pump'],['Abra mais as válvulas termostáticas (#15) para haver circulação.','TEC']],
+      ['E1-64','Chama detectada antes de acender','reset',['burner','gasvalve'],['RS','TEC']],
+      ['E1-65','Erro interno sistema SCOT','reset',['panel'],['Se não recuperar sozinha: RS','TEC']],
+      ['E1-71','Bloqueio permanente EK','tech',['panel'],['Erro permanente na placa. Chamar técnico.']],
+      ['H9-01','Falha no sensor externo','tech',['terminals'],['A caldeira continua funcionando. Chamar técnico.']],
+      ['HC-01','Falha no sensor de água quente (AQS)','tech',['platehx'],['Chamar técnico autorizado.']],
+      ['J6-01','Sobreaquecimento no sensor de ida','you',['flowT','trv','levers','fill'],['Abra as válvulas termostáticas (#15).','Confira a pressão no visor (#6).','Se necessário: RS','TEC']],
+      ['J6-20','Sobreaquecimento no sensor de retorno','reset',['returnT'],['Se necessário: RS','TEC']],
+      ['J6-21','Retorno mais quente que a ida','you',['returnT','flowT'],['Não precisa reset: o queimador reinicia sozinho em instantes.','TEC']],
+      ['U2-01','Tensão elétrica fora da faixa','tech',['terminals'],['Baixa tensão para a caldeira. Não toque nos bornes X1M (#13). Chamar técnico.']],
+      ['U4-65','Termostato ambiente OpenTherm desconectado','tech',['terminals'],['A caldeira funciona sem termostato ambiente. Chamar técnico.']],
+      ['U4-67','Supervisão de reset remoto','you',['panel'],['Desligue a caldeira no anel azul (#7) e ligue novamente.','TEC']],
+      ['UH-08','Data e hora não configuradas','you',['panel'],['Configure data e hora no menu (parâmetros t). Afeta apenas medição de energia.']]
+    ]
+  },
+  bg: {
+    RS: 'Натиснете бутона за рестарт на панела (малкия ляв бутон с кръгла стрелка, #3).',
+    TEC: 'Ако кодът се появи отново, извикайте оторизиран техник на Daikin.',
+    COLD: 'Направете това на студена система: левият регулатор за отопление на минимум ("-") и студени радиатори.',
+    DRAIN: [
+      'Направете го на студено: левият регулатор на "-" и студени радиатори.',
+      'Сложете кърпа и чаша под обезвъздушителя (#1) в горния ляв ъгъл на радиатора.',
+      'Поставете плоска отвертка и завъртете 1/4 оборот обратно на часовника (никога повече от половин оборот).',
+      'Първо излиза въздух, после тънка струя вода. Налягането пада само докато тече вода в чашата.',
+      'Следете дисплея (#6). Затворете по часовника без да натягате при 0,8 bar (по ръководство) или до 1,5 bar.',
+      'Подсушете и проверете дали синият кран (#2) е затворен плътно.',
+      'Не отваряйте слепите тапи (#14): нямат клапан и ще изпръска вода под налягане.'
+    ],
+    FILL: [
+      'Направете го на студено: левият регулатор на "-" и студени радиатори.',
+      'Отдолу в средата завъртете синия кран (#2) много бавно обратно на часовника. Ще чуете как влиза вода.',
+      'Следете дисплея (#6): код HJ-09 изчезва щом налягането мине 0,8 bar.',
+      'Спрете около 0,8 bar (по ръководство до 6 м височина; общите препоръки допускат до 1,5 bar на студено).',
+      'Затворете по часовника плътно и проверете да не капе.',
+      'Ако препълните, изпуснете малко вода през обезвъздушителя на радиатора (#1).'
+    ],
+    items: [
+      ['DRAIN','Изпускане на вода от радиатор при високо налягане','proc',['purger','radiator','pressure'],'DRAIN'],
+      ['FILL','Допълване на системата при ниско налягане','proc',['fill','pressure'],'FILL'],
+      ['PRESSURE','Как да проверите правилното налягане','proc',['panel','pressure','expansion'],[
+        'Проверявайте винаги на студена система (на топло налягането е по-високо).',
+        'Цел на студено по ръководство Daikin: 0,8 bar за система до 6 м височина (едноетажен апартамент).',
+        'Общи препоръки: 1,0–1,5 bar на студено и 1,5–2,0 bar при работещо отопление.',
+        'Ако налягането се качва с над 1 bar между студено и топло, разширителният съд има нужда от напомпване.'
+      ]],
+      ['HJ-08','Високо налягане в системата','you',['purger','radiator','pressure','fill'],'DRAIN'],
+      ['HJ-09','Ниско налягане в системата (< 0,8 bar)','you',['fill','pressure'],'FILL'],
+      ['HJ-10','Повреда в датчика за налягане','tech',['pressure'],['Извикайте оторизиран техник на Daikin.']],
+      ['11-64','Няма запалване (пламъкът не пали)','you',['gashose','gasvalve','burner'],['Проверете дали кранът на жълтия газов маркуч (#11) е отворен.','Оставете котела да опита 3 пъти.','След 3-тия неуспешен опит натиснете рестарт (#3).','Ако се повтори, извикайте техник.']],
+      ['11-67','Пламъкът угасна по време на работа','you',['burner'],['Временна грешка: изчакайте котелът да запали сам.','TEC']],
+      ['10-64','Грешка във веригата на газовия клапан','reset',['gasvalve'],['RS','TEC']],
+      ['10-65','Грешка в тока на газовия клапан','reset',['gasvalve'],['RS','TEC']],
+      ['12-64','Отклонение в йонизационния контрол','reset',['burner'],['Ако не се възстанови сам: RS','TEC']],
+      ['13-64','Грешка в оборотите на вентилатора','reset',['fan'],['Ако не се възстанови сам: RS','TEC']],
+      ['16-64','Прегряване на димните газове','reset',['flue','fan'],['Проверете отвън дали коаксиалният изход (#17) е чист (лед, гнездо).','При нужда: RS','TEC']],
+      ['1J-64','Защитен термостат: прегряване','you',['trv','levers','pressure','fill','exchanger'],['Проверете дали термоглавите (#15) не са на 0 и крановете (#9) са отворени.','Проверете налягането на дисплея (#6).','RS','TEC']],
+      ['80-01','Повреда в датчика за връщаща температура','reset',['returnT'],['RS','TEC']],
+      ['81-01','Повреда в датчика за подаваща температура','reset',['flowT'],['RS','TEC']],
+      ['8A-46','Защита против замръзване (< 1 °C)','you',['exchanger','flowT'],['Котелът не тръгва при температура под 1 °C.','Изчакайте кодът да изчезне; затоплете помещението.']],
+      ['8H-64','Подаващата температура се качва твърде бързо','you',['trv','levers','pump'],['Отворете термоглавите на радиаторите (степен 3–5, #15) за циркулация.','Изчакайте автоматичен рестарт.','TEC']],
+      ['8H-65','Голяма разлика подаване/връщане','you',['trv','levers','pump'],['Отворете термоглавите (#15) за по-добър дебит.','TEC']],
+      ['E1-64','Отчетен пламък преди старт','reset',['burner','gasvalve'],['RS','TEC']],
+      ['E1-65','Вътрешна грешка SCOT','reset',['panel'],['Ако не се възстанови: RS','TEC']],
+      ['E1-71','Постоянна блокировка EK','tech',['panel'],['Постоянна грешка в платката. Извикайте техник.']],
+      ['H9-01','Повреда във външния датчик','tech',['terminals'],['Котелът продължава да работи. Извикайте техник.']],
+      ['HC-01','Повреда в датчика за топла вода (БГВ)','tech',['platehx'],['Извикайте оторизиран техник.']],
+      ['J6-01','Прегряване на датчика за подаване','you',['flowT','trv','levers','fill'],['Отворете термоглавите (#15).','Проверете налягането на дисплея (#6).','При нужда: RS','TEC']],
+      ['J6-20','Прегряване на датчика за връщане','reset',['returnT'],['При нужда: RS','TEC']],
+      ['J6-21','Връщащата вода е по-топла от подаващата','you',['returnT','flowT'],['Не е нужен рестарт: горелката ще тръгне сама след малко.','TEC']],
+      ['U2-01','Захранващото напрежение е извън граници','tech',['terminals'],['Ниско напрежение спира котела. Не пипайте клемите X1M (#13). Извикайте техник.']],
+      ['U4-65','Стайният термостат OpenTherm е разкачен','tech',['terminals'],['Котелът работи без стаен термостат. Извикайте техник.']],
+      ['U4-67','Контрол на дистанционен рестарт','you',['panel'],['Изключете котела от синия пръстен (#7) и го включете отново.','TEC']],
+      ['UH-08','Ненастроени дата и час','you',['panel'],['Настройте дата и час в менюто (параметри t). Влияе само на отчитането на енергия.']]
+    ]
+  },
+  en: {
+    RS: 'Press the reset button on the panel (small left button with circular arrow, #3).',
+    TEC: 'If the code returns, call an authorised Daikin technician.',
+    COLD: 'Do this with the system cold: left heating dial set to "-" and radiators cold to the touch.',
+    DRAIN: [
+      'Do this with the system cold: left heating dial at "-" and radiators cold.',
+      'Place a towel and a cup beneath the bleed valve (#1) at the top-left corner of the radiator.',
+      'Insert a flat screwdriver and turn 1/4 turn anticlockwise (never more than half a turn).',
+      'Air hisses out first, followed by a thin stream of water. Pressure drops only while water flows into the cup.',
+      'Watch the display (#6). Close clockwise without forcing at 0.8 bar (manual up to 6 m) or up to 1.5 bar (general guides).',
+      'Wipe dry and verify it does not drip and that the blue filling valve (#2) is tightly closed.',
+      'Do not open the blind plugs (#14): they have no valve and will spray pressurized water.'
+    ],
+    FILL: [
+      'Do this with the system cold: left heating dial at "-" and radiators cold.',
+      'Underneath the boiler in the centre, turn the blue star-shaped valve (#2) very slowly anticlockwise until you hear water entering.',
+      'Watch the display (#6): error HJ-09 clears once pressure rises above 0.8 bar.',
+      'Stop around 0.8 bar (manual value for systems up to 6 m height; general guides accept up to 1.5 bar cold).',
+      'Close clockwise until firm and verify there is no dripping.',
+      'If you overshoot, bleed a little water from the radiator bleed valve (#1).'
+    ],
+    items: [
+      ['DRAIN','Drain a radiator when pressure is too high','proc',['purger','radiator','pressure'],'DRAIN'],
+      ['FILL','Refill the system when pressure is too low','proc',['fill','pressure'],'FILL'],
+      ['PRESSURE','How to check the right pressure','proc',['panel','pressure','expansion'],[
+        'Always read pressure with the system cold (pressure rises when heating is running).',
+        'Cold target per Daikin manual: 0.8 bar for systems up to 6 m above the boiler (single-floor flat).',
+        'General boiler guides: 1.0–1.5 bar cold and 1.5–2.0 bar with heating on.',
+        'If pressure rises by more than 1 bar from cold to hot, the expansion vessel may need recharging.'
+      ]],
+      ['HJ-08','High system pressure','you',['purger','radiator','pressure','fill'],'DRAIN'],
+      ['HJ-09','Low system pressure (< 0.8 bar)','you',['fill','pressure'],'FILL'],
+      ['HJ-10','Water pressure sensor fault','tech',['pressure'],['Call an authorised Daikin technician.']],
+      ['11-64','Ignition does not take place','you',['gashose','gasvalve','burner'],['Check that the tap on the yellow gas hose (#11) is open.','Let the boiler try to ignite 3 times.','After the 3rd failed attempt, press reset (#3).','If it fails again, call a technician.']],
+      ['11-67','Flame lost during operation','you',['burner'],['Temporary fault: wait for the boiler to re-ignite automatically.','TEC']],
+      ['10-64','Gas valve circuit error','reset',['gasvalve'],['RS','TEC']],
+      ['10-65','Gas valve current error','reset',['gasvalve'],['RS','TEC']],
+      ['12-64','Ionisation control deviation','reset',['burner'],['If it does not recover by itself: RS','TEC']],
+      ['13-64','Fan speed error','reset',['fan'],['If it does not recover by itself: RS','TEC']],
+      ['16-64','Flue overheating','reset',['flue','fan'],['Outside, check that the concentric flue outlet (#17) is clear (ice, nest, obstruction).','If needed: RS','TEC']],
+      ['1J-64','High-limit thermostat: overheating','you',['trv','levers','pressure','fill','exchanger'],['Ensure radiator thermostatic valves (#15) are not at 0 and under-boiler levers (#9) are open.','Check pressure on display (#6); if low, refill via blue valve (#2).','RS','TEC']],
+      ['80-01','Return temperature sensor fault','reset',['returnT'],['RS','TEC']],
+      ['81-01','Flow temperature sensor fault','reset',['flowT'],['RS','TEC']],
+      ['8A-46','Frost protection (< 1 °C)','you',['exchanger','flowT'],['The boiler will not run while water temperature is below 1 °C.','Wait for the code to clear; warming the room helps.']],
+      ['8H-64','Flow temperature rising too fast','you',['trv','levers','pump'],['Open radiator thermostatic valves (positions 3–5, #15) so water can circulate.','Wait for automatic restart.','TEC']],
+      ['8H-65','Flow/return temperature delta too large','you',['trv','levers','pump'],['Open thermostatic valves (#15) further for proper flow.','TEC']],
+      ['E1-64','Flame detected before burner start','reset',['burner','gasvalve'],['RS','TEC']],
+      ['E1-65','Internal SCOT system error','reset',['panel'],['If it does not recover: RS','TEC']],
+      ['E1-71','EK permanent lockout failure','tech',['panel'],['Permanent board fault. Call a technician.']],
+      ['H9-01','Outside sensor fault','tech',['terminals'],['Boiler continues running. Call a technician.']],
+      ['HC-01','Hot water (DHW) sensor fault','tech',['platehx'],['Call an authorised technician.']],
+      ['J6-01','Flow temperature sensor overheating','you',['flowT','trv','levers','fill'],['Open thermostatic valves (#15).','Check pressure on display (#6).','If needed: RS','TEC']],
+      ['J6-20','Return temperature sensor overheating','reset',['returnT'],['If needed: RS','TEC']],
+      ['J6-21','Return hotter than flow','you',['returnT','flowT'],['No reset needed: burner restarts automatically shortly.','TEC']],
+      ['U2-01','Supply voltage out of range','tech',['terminals'],['Low voltage stops boiler. Do not touch X1M terminals (#13). Call a technician.']],
+      ['U4-65','OpenTherm room thermostat disconnected','tech',['terminals'],['Boiler runs without room thermostat. Call a technician.']],
+      ['U4-67','Remote reset supervision','you',['panel'],['Switch boiler off at blue ring (#7) and back on.','TEC']],
+      ['UH-08','Date and time not set','you',['panel'],['Set date and time in user menu (t parameters). Affects energy metering only.']]
+    ]
+  }
+};
+
+
+const EXTRA = {
+ pt:[['11-65','Falha na estabilização da chama','you',['burner'],['Não faça nada: aguarde a próxima tentativa de ignição.','TEC']],
+  ['11-66','Perda do sinal de chama no tempo de segurança','reset',['burner'],['Aguarde a 3ª tentativa de ignição falhar.','RS','TEC']],
+  ['12-65','Falha nos atuadores de ignição','reset',['burner','gasvalve'],['Se não recuperar sozinha: RS','TEC']],
+  ['12-66','Valor base de ionização abaixo do limite','reset',['burner'],['RS','TEC']],
+  ['12-67','Valor base de ionização acima do limite','reset',['burner'],['RS','TEC']],
+  ['12-68','Valor de ionização muito diferente do anterior','reset',['burner'],['Se não recuperar sozinha: RS','TEC']],
+  ['12-69','Ajuste de offset no limite','tech',['burner'],['A caldeira continua funcionando.','Avise o técnico.']],
+  ['12-70','Ajuste de offset não executável','tech',['burner'],['A caldeira continua funcionando.','Avise o técnico.']],
+  ['13-65','Erro de velocidade do ventilador','reset',['fan'],['RS','TEC']],
+  ['E1-66','Falha nas condições de calibração','you',['burner'],['Não precisa reset: aguarde o queimador religar.','TEC']],
+  ['E1-67','Calibração ausente','reset',['panel'],['RS','TEC']],
+  ['E1-68','Valor base de ionização fora do limite','reset',['burner','panel'],['RS','TEC']],
+  ['E1-69','Erro de CRC nos parâmetros','reset',['panel'],['RS','TEC']],
+  ['E1-70','Erro de CRC nos parâmetros','reset',['panel'],['RS','TEC']],
+  ['E1-72','Falha no amplificador de chama','reset',['burner','panel'],['Se não recuperar sozinha: RS','TEC']],
+  ['E1-73','Erro interno da placa','reset',['panel'],['Se não recuperar sozinha: RS','TEC']],
+  ['U4-66','Timeout do CAN-bus','reset',['panel'],['Observe. Se repetir, chame um técnico.']]],
+ bg:[['11-65','Нестабилен пламък','you',['burner'],['Не правете нищо: изчакайте следващия опит за запалване.','TEC']],
+  ['11-66','Загуба на сигнал за пламък в зоната за безопасност','reset',['burner'],['Изчакайте 3-тия неуспешен опит за запалване.','RS','TEC']],
+  ['12-65','Повреда в запалващите елементи','reset',['burner','gasvalve'],['Ако не се възстанови сам: RS','TEC']],
+  ['12-66','Базовата йонизация е под границата','reset',['burner'],['RS','TEC']],
+  ['12-67','Базовата йонизация е над границата','reset',['burner'],['RS','TEC']],
+  ['12-68','Йонизацията се различава твърде много от предишната','reset',['burner'],['Ако не се възстанови сам: RS','TEC']],
+  ['12-69','Корекцията на отместването е на границата','tech',['burner'],['Котелът продължава да работи.','Уведомете техника.']],
+  ['12-70','Корекцията на отместването е невъзможна','tech',['burner'],['Котелът продължава да работи.','Уведомете техника.']],
+  ['13-65','Грешка в оборотите на вентилатора','reset',['fan'],['RS','TEC']],
+  ['E1-66','Неподходящи условия за калибриране','you',['burner'],['Не е нужен рестарт: изчакайте горелката да запали отново.','TEC']],
+  ['E1-67','Липсва калибриране','reset',['panel'],['RS','TEC']],
+  ['E1-68','Базовата йонизация е извън границите','reset',['burner','panel'],['RS','TEC']],
+  ['E1-69','CRC грешка в параметрите','reset',['panel'],['RS','TEC']],
+  ['E1-70','CRC грешка в параметрите','reset',['panel'],['RS','TEC']],
+  ['E1-72','Повреда в усилвателя на пламъка','reset',['burner','panel'],['Ако не се възстанови сам: RS','TEC']],
+  ['E1-73','Вътрешна грешка в платката','reset',['panel'],['Ако не се възстанови сам: RS','TEC']],
+  ['U4-66','Изтекло време на CAN шината','reset',['panel'],['Наблюдавайте. Ако се повтори, извикайте техник.']]],
+ en:[['11-65','Flame stabilisation fault','you',['burner'],['Do nothing: wait for the next ignition attempt.','TEC']],
+  ['11-66','Flame signal lost during safety time','reset',['burner'],['Wait for the 3rd ignition attempt to fail.','RS','TEC']],
+  ['12-65','Ignition actuator fault','reset',['burner','gasvalve'],['If it does not recover by itself: RS','TEC']],
+  ['12-66','Ion base value below factory limit','reset',['burner'],['RS','TEC']],
+  ['12-67','Ion base value above factory limit','reset',['burner'],['RS','TEC']],
+  ['12-68','Ion value differs too much from previous','reset',['burner'],['If it does not recover by itself: RS','TEC']],
+  ['12-69','Offset adaptation at limit','tech',['burner'],['The boiler keeps running.','Tell the technician.']],
+  ['12-70','Offset adaptation not possible','tech',['burner'],['The boiler keeps running.','Tell the technician.']],
+  ['13-65','Fan speed error','reset',['fan'],['RS','TEC']],
+  ['E1-66','Calibration conditions fault','you',['burner'],['No reset needed: wait for the burner to restart.','TEC']],
+  ['E1-67','Missing calibration','reset',['panel'],['RS','TEC']],
+  ['E1-68','Ion base value out of limits','reset',['burner','panel'],['RS','TEC']],
+  ['E1-69','Parameter CRC error','reset',['panel'],['RS','TEC']],
+  ['E1-70','Parameter CRC error','reset',['panel'],['RS','TEC']],
+  ['E1-72','Flame amplifier fault','reset',['burner','panel'],['If it does not recover by itself: RS','TEC']],
+  ['E1-73','Internal board error','reset',['panel'],['If it does not recover by itself: RS','TEC']],
+  ['U4-66','CAN-bus timeout','reset',['panel'],['Watch it. If it repeats, call a technician.']]]
+};
+const UA_TXT={pt:[['Bloqueio durante atualização do BCC','A placa precisa de atualização do BCC','ID do BCC inconsistente','BCC ausente','BCC incompatível com a placa (ID)','BCC incompatível com a placa (firmware)','Erro na atualização do BCC'],'Problema de software da placa. Chame um técnico.'],
+ bg:[['Блокиране при обновяване на BCC','Платката изисква обновяване на BCC','Несъответстващ ID на BCC','Липсва BCC','BCC несъвместим с платката (ID)','BCC несъвместим с платката (фърмуер)','Грешка при обновяване на BCC'],'Софтуерен проблем в платката. Извикайте техник.'],
+ en:[['Blocked during BCC update','Board needs a BCC update','BCC ID inconsistent','BCC missing','BCC not compatible with board (ID)','BCC not compatible with board (firmware)','BCC update error'],'Board software problem. Call a technician.']};
+['pt','bg','en'].forEach(L=>{
+  const it=E_DATA[L].items;
+  EXTRA[L].forEach(x=>it.push(x));
+  UA_TXT[L][0].forEach((t,i)=>it.push(['UA-'+(64+i),t,'tech',['panel'],[UA_TXT[L][1]]]));
+  const pr=it.filter(x=>x[2]==='proc'),co=it.filter(x=>x[2]!=='proc').sort((a,b)=>a[0].localeCompare(b[0]));
+  E_DATA[L].items=pr.concat(co);
+});
+
+const TL_I18N = {
+  pt: { proc:['Procedimento','var(--acc)','#1d5fd1'], you:['Você pode resolver','var(--ok)','#4c9a2a'], reset:['Dar reset e observar','var(--warn)','#e39a1d'], tech:['Chamar técnico','var(--bad)','#d93025'] },
+  bg: { proc:['Процедура','var(--acc)','#1d5fd1'], you:['Можете да решите сами','var(--ok)','#4c9a2a'], reset:['Рестарт и наблюдение','var(--warn)','#e39a1d'], tech:['Извикайте техник','var(--bad)','#d93025'] },
+  en: { proc:['Procedure','var(--acc)','#1d5fd1'], you:['You can fix','var(--ok)','#4c9a2a'], reset:['Reset and watch','var(--warn)','#e39a1d'], tech:['Technician','var(--bad)','#d93025'] }
+};
+const LB_I18N = {
+  pt: { DRAIN:'Drenar radiador', FILL:'Encher sistema', PRESSURE:'Pressão correta' },
+  bg: { DRAIN:'Изпускане радиатор', FILL:'Пълнене система', PRESSURE:'Правилно налягане' },
+  en: { DRAIN:'Drain radiator', FILL:'Refill system', PRESSURE:'Right pressure' }
+};
+
+function getEntries(){
+  const d = E_DATA[lang];
+  return d.items.map(it => {
+    let steps = [];
+    if(it[4]==='DRAIN') steps = d.DRAIN;
+    else if(it[4]==='FILL') steps = d.FILL;
+    else steps = it[4].map(s => s==='RS'?d.RS:s==='TEC'?d.TEC:s.replace(/(^|\s)RS$/,'$1'+d.RS));
+    return [it[0], it[1], it[2], it[3], steps];
+  });
+}
+
+const tt=document.getElementById('tt'),tb=document.getElementById('tb'),td=document.getElementById('td'),ts=document.getElementById('ts'),chips=document.getElementById('chips');
+let filt='all',cur=null,selectedPartKey=null,renderer=null,scene,camera,controls,fly=null,drip,fillFx,ringMat;
+const parts={},list=[],flows=[],drops=[];let hl=[];
+const el=document.getElementById('c');
+let homePos,homeTgt;
+
+try{homePos=new THREE.Vector3(3.5,1.2,26);homeTgt=new THREE.Vector3(-3.2,-1.8,0);renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});}catch(e){renderer=null;el.style.height='auto';el.style.minHeight='150px';const m=document.createElement('div');m.style.cssText='padding:90px 20px 30px;text-align:center;color:#cbd5e1';m.textContent='3D indisponível neste navegador / 3D не е наличен / 3D not available. Os códigos abaixo funcionam.';el.appendChild(m);}
+
+function makeTex(w,h,fn,rx=1,ry=1){
+  const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=THREE.sRGBEncoding;return t;
+}
+
+if(renderer){
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.12;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  el.appendChild(renderer.domElement);
+
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(40,1,0.1,200);
+  camera.position.copy(homePos);
+  controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;
+  controls.target.copy(homeTgt);
+  controls.update();
+
+  scene.add(new THREE.HemisphereLight(0xeef4fc,0x2c3440,1.1));
+  const d1=new THREE.DirectionalLight(0xffffff,1.8);d1.position.set(8,10,14);d1.castShadow=true;scene.add(d1);
+  const d2=new THREE.DirectionalLight(0x9ec0e8,0.8);d2.position.set(-10,4,-8);scene.add(d2);
+  const d3=new THREE.DirectionalLight(0xffe6c2,0.5);d3.position.set(0,-12,10);scene.add(d3);
+
+  const texWool = makeTex(256,256,(ctx,w,h)=>{
+    ctx.fillStyle='#e5d98b';ctx.fillRect(0,0,w,h);
+    for(let i=0;i<2200;i++){
+      ctx.strokeStyle=i%2?'rgba(255,248,200,0.35)':'rgba(180,162,85,0.35)';
+      ctx.lineWidth=1.5;
+      const x=Math.random()*w,y=Math.random()*h;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.random()*18-9,y+Math.random()*18-9);ctx.stroke();
+    }
+  },3,3);
+
+  const texDaikinFront = makeTex(512,512,(ctx,w,h)=>{
+    ctx.fillStyle='#f4f5f7';ctx.fillRect(0,0,w,h);
+    // Subtle Daikin logo
+    ctx.fillStyle='#0097e0';ctx.beginPath();ctx.moveTo(205,275);ctx.lineTo(222,265);ctx.lineTo(216,282);ctx.fill();
+    ctx.fillStyle='#1f2937';ctx.font='bold 22px sans-serif';ctx.fillText('DAIKIN',226,282);
+    // Taped manufacturer leaflet 4P499198-1B hanging down center-top (from real photo)
+    ctx.fillStyle='rgba(0,0,0,0.08)';ctx.fillRect(198,298,128,185);
+    ctx.fillStyle='#ffffff';ctx.fillRect(194,294,128,185);
+    ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.strokeRect(194,294,128,185);
+    ctx.fillStyle='#334155';ctx.font='bold 10px sans-serif';ctx.fillText('4P499198-1B',206,314);
+    ctx.fillText('D2CND012-18-24',206,328);
+    ctx.strokeStyle='#475569';ctx.strokeRect(210,342,42,52);ctx.strokeRect(264,342,42,52);
+    ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(212,344);ctx.lineTo(250,392);ctx.moveTo(250,344);ctx.lineTo(212,392);ctx.stroke();
+    // Tape piece
+    ctx.fillStyle='rgba(235,220,175,0.85)';ctx.fillRect(245,286,26,16);
+  },1,1);
+
+  const texPanel = makeTex(512,256,(ctx,w,h)=>{
+    ctx.fillStyle='#0b0d10';ctx.fillRect(0,0,w,h);
+    // Glossy reflection highlight
+    const grd=ctx.createLinearGradient(0,0,w,h);
+    grd.addColorStop(0,'rgba(255,255,255,0.12)');grd.addColorStop(0.5,'rgba(255,255,255,0.02)');grd.addColorStop(1,'rgba(255,255,255,0.08)');
+    ctx.fillStyle=grd;ctx.fillRect(0,0,w,h);
+    // Central OLED display
+    ctx.fillStyle='#05080d';ctx.fillRect(205,42,102,54);
+    ctx.strokeStyle='#1e293b';ctx.lineWidth=2;ctx.strokeRect(205,42,102,54);
+    ctx.fillStyle='#60a5fa';ctx.font='bold 24px monospace';ctx.fillText('1.0 bar',212,76);
+    // Left & right rotary dial rings
+    ctx.strokeStyle='#334155';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(110,75,38,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(402,75,38,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#94a3b8';ctx.font='bold 16px sans-serif';
+    ctx.fillText('-',60,80);ctx.fillText('+',154,80);
+    ctx.fillText('-',352,80);ctx.fillText('+',446,80);
+  },1,1);
+
+  const texSlovarm = makeTex(256,128,(ctx,w,h)=>{
+    ctx.fillStyle='#f8fafc';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='#1d4ed8';ctx.font='bold 24px sans-serif';ctx.fillText('SLOVARM',16,42);
+    ctx.fillStyle='#0f172a';ctx.font='bold 20px monospace';ctx.fillText('-240 DN15',16,74);
+    for(let x=140;x<240;x+=6){ctx.fillRect(x,22,x%12===0?3:1,80);}
+  },1,1);
+
+  const pbr=(c,rough=0.45,metal=0.5,map=null,op=1)=>{
+    const o={color:c,roughness:rough,metalness:metal};
+    if(map)o.map=map;
+    if(op<1){o.transparent=true;o.opacity=op;}
+    return new THREE.MeshStandardMaterial(o);
+  };
+
+  const C={heat:0x378ADD,dhw:0x7F77DD,gas:0xeab308,ctrl:0x14171c,steel:0xb8bec4,brass:0xc59b48,red:0xdc2626,fill:0x2563eb,white:0xf1f5f9};
+
+  // Translucent outer boiler cabinet + side fiberglass insulation batts (matching real photo)
+  const cab=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(8.4,11,3.2)),new THREE.LineBasicMaterial({color:0x64748b}));
+  cab.position.set(0,0.5,0);scene.add(cab);
+
+  const part=(key,geo,pos,rot,col,par,opts={})=>{
+    const m=new THREE.Mesh(geo,pbr(col,opts.rough??0.45,opts.metal??0.45,opts.map??null,opts.op??1));
+    m.position.set(pos[0],pos[1],pos[2]);
+    if(rot)m.rotation.set(rot[0],rot[1],rot[2]);
+    m.castShadow=true;m.receiveShadow=true;
+    m.userData={key};
+    (par||scene).add(m);
+    (parts[key]=parts[key]||[]).push(m);
+    list.push(m);
+    return m;
+  };
+
+  // Semi-transparent white front shell with Daikin logo & taped leaflet (#19)
+  {const cs=new THREE.Mesh(new THREE.BoxGeometry(8.36,8.2,0.12),pbr(0xffffff,0.35,0.05,texDaikinFront,0.28));cs.position.set(0,1.9,1.62);cs.raycast=()=>{};cs.material.depthWrite=false;scene.add(cs);}
+  // Mineral wool insulation on left & bottom-right around boiler cabinet (from real photos)
+  const woolL=new THREE.Mesh(new THREE.BoxGeometry(1.1,10.5,2.8),pbr(0xe5d98b,0.92,0.02,texWool,0.85));woolL.position.set(-4.8,0.2,0);scene.add(woolL);
+  const woolR=new THREE.Mesh(new THREE.BoxGeometry(1.1,6.5,2.8),pbr(0xe5d98b,0.92,0.02,texWool,0.85));woolR.position.set(4.8,-2.2,0.2);scene.add(woolR);
+
+  const UP=new THREE.Vector3(0,1,0),pm=new THREE.MeshBasicMaterial({color:0xffffff}),pg=new THREE.SphereGeometry(0.14,10,8);
+  const seg=(a,b,r,mat,g)=>{const d=new THREE.Vector3().subVectors(b,a),L=d.length();if(L<0.001)return;const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,12),mat);m.position.copy(a).addScaledVector(d,0.5);m.quaternion.setFromUnitVectors(UP,d.normalize());g.add(m);};
+  const pipe=(col,pts,flow,r,g)=>{
+    g=g||scene;r=r||0.12;const v=pts.map(p=>new THREE.Vector3(p[0],p[1],p[2]));
+    const mat=pbr(col,0.35,0.4,null,0.68);
+    const cp=new THREE.CurvePath();
+    for(let i=0;i<v.length-1;i++){seg(v[i],v[i+1],r,mat,g);cp.add(new THREE.LineCurve3(v[i],v[i+1]));}
+    v.forEach(p=>{const s=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),mat);s.position.copy(p);g.add(s);});
+    if(flow){const len=cp.getLength(),n=Math.max(3,Math.round(len/1.4));for(let j=0;j<n;j++){const m=new THREE.Mesh(pg,pm);g.add(m);flows.push({cp,m,o:j/n,len});}}
+  };
+
+  const B=-5;
+  // Heating & DHW pipes
+  pipe(C.heat,[[-1.6,-9,0],[-1.6,-4.5,0],[-1.6,-4.5,-1.1],[-1.6,3.4,-1.1],[-1.6,3.4,-0.4]],true);
+  pipe(C.heat,[[-3.0,2.0,-0.4],[-3.0,2.0,-1.1],[-3.0,-4.5,-1.1],[-3.0,-4.5,0],[-3.0,-9,0]],true);
+  pipe(C.heat,[[-3.0,-9,0],[-3.0,-9.8,0],[-6.6,-9.8,0],[-6.6,-7.1,0]],true);
+  pipe(C.heat,[[-6.2,-7.1,-0.3],[-6.2,-9.4,-0.3],[-1.6,-9.4,-0.3],[-1.6,-9,0]],true);
+  pipe(C.heat,[[-3.0,-1.6,-1.1],[2.3,-1.6,-1.1],[2.3,-1.6,-0.4]],true);
+  pipe(C.dhw,[[1.6,-9,0],[1.6,-2.2,0],[1.8,-2.2,0]],true);
+  pipe(C.dhw,[[2.8,0.2,0],[3.0,0.2,0],[3.0,-9,0]],true);
+  pipe(C.heat,[[1.6,-4.3,0],[1.6,-4.3,0.7],[-1.6,-4.3,0.7],[-1.6,-4.3,0]],false,0.07);
+  fillFx=new THREE.Group();fillFx.visible=false;scene.add(fillFx);
+  pipe(0x60a5fa,[[1.6,-4.3,0],[1.6,-4.3,0.7],[-1.6,-4.3,0.7],[-1.6,-4.3,0]],true,0.03,fillFx);
+  pipe(C.gas,[[-1.8,5.6,0],[-1.8,8.8,0]],true);
+
+  // Internal boiler components
+  part('flue',new THREE.CylinderGeometry(0.55,0.55,2.6,24),[-1.8,6.9,0],null,0xe2e8f0,scene,{rough:0.4,metal:0.3});
+  part('fan',new THREE.CylinderGeometry(0.85,0.85,0.6,24),[-1.8,4.7,0],[Math.PI/2,0,0],0x94a3b8,scene,{rough:0.4,metal:0.75});
+  part('burner',new THREE.BoxGeometry(3.0,1.2,1.6),[-1.8,0.5,0],null,0xd97706,scene,{rough:0.45,metal:0.7});
+  // Resideo CES 10AF60 Gas valve (#12) with copper pipe & white label
+  part('gasvalve',new THREE.BoxGeometry(0.95,0.95,0.95),[-0.2,-2.6,0.4],null,0xcbd5e1,scene,{rough:0.35,metal:0.8});
+  // Yellow corrugated flexible gas hose (#11) curving down & right like real photo
+  const gasCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.2,-3.0,0.4),
+    new THREE.Vector3(-0.2,-5.0,0.45),
+    new THREE.Vector3(0.2,-6.8,0.6),
+    new THREE.Vector3(1.4,-8.6,0.75)
+  ]);
+  const gasMesh = part('gashose',new THREE.TubeGeometry(gasCurve,48,0.22,14,false),[0,0,0],null,0xfacc15,scene,{rough:0.55,metal:0.1});
+  for(let r=0;r<16;r++){
+    const pt=gasCurve.getPointAt(r/16);
+    const rib=new THREE.Mesh(new THREE.TorusGeometry(0.225,0.025,8,18),pbr(0xca8a04,0.5,0.1));
+    rib.position.copy(pt);rib.rotation.x=Math.PI/2;scene.add(rib);
+  }
+
+  part('exchanger',new THREE.BoxGeometry(3.0,2.6,1.8),[-1.8,2.6,0],null,0x64748b,scene,{rough:0.4,metal:0.8});
+  part('flowT',new THREE.BoxGeometry(0.4,0.4,0.4),[-3.0,1.0,-1.1],null,0xf97316,scene,{rough:0.4,metal:0.5});
+  part('returnT',new THREE.BoxGeometry(0.4,0.4,0.4),[-1.6,1.0,-1.1],null,0x38bdf8,scene,{rough:0.4,metal:0.5});
+  part('pump',new THREE.CylinderGeometry(0.58,0.58,0.92,24),[-1.6,-2.4,-1.1],[0,0,Math.PI/2],0x1e293b,scene,{rough:0.5,metal:0.6});
+  part('threeway',new THREE.SphereGeometry(0.5,20,16),[-3.0,-1.6,-1.1],null,C.brass,scene,{rough:0.35,metal:0.85});
+  part('pressure',new THREE.BoxGeometry(0.5,0.5,0.5),[-1.6,-3.4,-0.6],null,0x334155,scene,{rough:0.5,metal:0.5});
+  part('safety',new THREE.CylinderGeometry(0.25,0.25,0.7,16),[-3.0,-3.4,-0.6],null,0xdc2626,scene,{rough:0.4,metal:0.4});
+  part('expansion',new THREE.CylinderGeometry(0.95,0.95,2.0,28),[2.9,3.9,-0.6],null,0xdc2626,scene,{rough:0.45,metal:0.6});
+  part('platehx',new THREE.BoxGeometry(1.0,3.0,1.0),[2.3,-1.0,0],null,0x94a3b8,scene,{rough:0.3,metal:0.88});
+  part('dhwflow',new THREE.CylinderGeometry(0.35,0.35,0.7,16),[1.6,-3.2,0],null,C.brass,scene,{rough:0.35,metal:0.85});
+
+  // Bottom connections (matching real photos: blue star valve #2, D-port brass #18, green X1M terminals #13, Slovarm DN15 Y-strainers & red valves #10, white PPR heating pipes & levers #9)
+  const star=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,rr=i%2?0.30:0.54;star[i?'lineTo':'moveTo'](Math.cos(a)*rr,Math.sin(a)*rr);}
+  part('fill',new THREE.ExtrudeGeometry(star,{depth:0.32,bevelEnabled:true,bevelSize:0.03,bevelThickness:0.03}),[-0.6,B-0.45,0.55],[Math.PI/2,0,0],C.fill,scene,{rough:0.45,metal:0.1});
+  part('brassD',new THREE.CylinderGeometry(0.32,0.32,0.45,20),[0.55,B-0.45,0.55],null,C.brass,scene,{rough:0.3,metal:0.88});
+  part('terminals',new THREE.BoxGeometry(1.6,0.32,0.42),[-2.6,B-0.15,1.25],null,0x22c55e,scene,{rough:0.5,metal:0.2});
+  [-3.0,-1.6].forEach((x,i)=>part('levers',new THREE.BoxGeometry(0.85,0.24,0.35),[x+0.4,B-0.85,0.35],null,i?C.red:C.steel,scene,{rough:0.4,metal:0.7}));
+
+  // Slovarm DN15 brass Y-strainers + red butterfly valves (#10) on right bottom pipes
+  [1.6,3.0].forEach((x,idx)=>{
+    part('slovarm',new THREE.CylinderGeometry(0.28,0.28,0.85,16),[x,B-0.8,0.1],null,C.brass,scene,{rough:0.35,metal:0.85});
+    part('slovarm',new THREE.CylinderGeometry(0.22,0.22,0.55,14),[x-0.25,B-0.85,0.25],[0,0,0.65],C.brass,scene,{rough:0.35,metal:0.85});
+    part('slovarm',new THREE.BoxGeometry(0.65,0.22,0.24),[x,B-1.35,0.35],null,C.red,scene,{rough:0.45,metal:0.2});
+  });
+  part('slovarm',new THREE.BoxGeometry(1.5,0.45,0.06),[2.3,B-1.35,0.48],null,0xffffff,scene,{rough:0.5,metal:0.05,map:texSlovarm});
+
+  // Glossy black front control panel (#4-#8) with blue/red glowing status ring (#7)
+  const panel=part('panel',new THREE.BoxGeometry(8.36,2.8,0.24),[0,-3.6,1.65],null,0x0b0d10,scene,{rough:0.18,metal:0.25,map:texPanel});
+  // Glowing blue status ring (#7)
+  ringMat = new THREE.MeshBasicMaterial({color:0x3b82f6});
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42,0.07,12,32),ringMat);
+  ring.position.set(0,-0.65,0.14);panel.add(ring);
+  // Left & right dials (#4, #5) and 3 small buttons (#3 reset, #8 menu)
+  [-2.35,2.35].forEach(x=>{
+    const kb=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.58,0.22,28),pbr(0x1e293b,0.35,0.4));
+    kb.rotation.x=Math.PI/2;kb.position.set(x,0.42,0.16);panel.add(kb);
+  });
+  [-0.85,0,0.85].forEach((bx,bi)=>{
+    const btn=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.14,16),pbr(bi===0?0x22c55e:0x64748b,0.4,0.4));
+    btn.rotation.x=Math.PI/2;btn.position.set(bx,-0.02,0.15);panel.add(btn);
+  });
+
+  // Aluminium sectional radiator on left (#1, #14, #15, #16)
+  const R=new THREE.Group();R.position.set(-9.5,-4.6,0);scene.add(R);
+  const rad=part('radiator',new THREE.BoxGeometry(4.4,0.32,0.55),[0,1.45,0],null,0xf8fafc,R,{rough:0.35,metal:0.4});
+  for(let s=0;s<8;s++){
+    const fin=new THREE.Mesh(new THREE.BoxGeometry(0.44,2.95,0.62),pbr(0xf8fafc,0.35,0.4));
+    fin.position.set(-1.9+s*0.54,0,0);fin.castShadow=true;fin.receiveShadow=true;fin.userData={key:'radiator'};
+    R.add(fin);parts.radiator.push(fin);list.push(fin);
+  }
+  const hdr=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,4.5,16),pbr(0xf8fafc,0.35,0.4));
+  hdr.rotation.z=Math.PI/2;hdr.position.set(0,-1.35,0);R.add(hdr);
+
+  // Bleed valve (#1) at top left
+  part('purger',new THREE.CylinderGeometry(0.22,0.22,0.38,16),[-2.4,1.45,0],[0,0,Math.PI/2],C.brass,R,{rough:0.3,metal:0.85});
+  // Blind plugs (#14) at top-right & bottom-left
+  part('radplug',new THREE.CylinderGeometry(0.22,0.22,0.32,16),[2.35,1.45,0],[0,0,Math.PI/2],0x94a3b8,R,{rough:0.35,metal:0.8});
+  part('radplug',new THREE.CylinderGeometry(0.22,0.22,0.32,16),[-2.35,-1.35,0],[0,0,Math.PI/2],0x94a3b8,R,{rough:0.35,metal:0.8});
+  // Thermostatic valve 0-5 (#15) & twin floor connection (#16)
+  part('trv',new THREE.CylinderGeometry(0.32,0.32,0.75,20),[3.25,-2.35,0.45],[Math.PI/2,0,0],0xffffff,R,{rough:0.4,metal:0.15});
+  part('floorpipe',new THREE.CylinderGeometry(0.14,0.14,2.4,12),[2.75,-3.6,0],null,0xcbd5e1,R,{rough:0.3,metal:0.85});
+  part('floorpipe',new THREE.CylinderGeometry(0.14,0.14,2.4,12),[3.15,-3.6,-0.25],null,0xcbd5e1,R,{rough:0.3,metal:0.85});
+
+  drip=new THREE.Group();drip.visible=false;R.add(drip);
+  const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.30,0.65,18,1,true),pbr(0x60a5fa,0.2,0.1,null,0.65));
+  cup.material.side=THREE.DoubleSide;cup.position.set(-2.6,-0.6,0.2);drip.add(cup);
+  for(let i=0;i<6;i++){const dm=new THREE.Mesh(new THREE.SphereGeometry(0.075,8,6),new THREE.MeshBasicMaterial({color:0x3b82f6}));drip.add(dm);drops.push({m:dm,o:i/6});}
+}
+
+function setHL(keys){
+  hl.forEach(m=>{if(m.material.emissive)m.material.emissive.setHex(0);});
+  hl=[];
+  if(!renderer)return;
+  keys.forEach(k=>(parts[k]||[]).forEach(m=>hl.push(m)));
+  if(hl.length){
+    const c=new THREE.Vector3();
+    hl.forEach(m=>c.add(m.getWorldPosition(new THREE.Vector3())));
+    c.divideScalar(hl.length);
+    fly={from:controls.target.clone(),to:c,t:0};
+  }
+}
+function fx(code){
+  if(!renderer)return;
+  drip.visible=(code==='DRAIN'||code==='HJ-08');
+  fillFx.visible=(code==='FILL'||code==='HJ-09');
+  if(ringMat){
+    const isErr = code && !['DRAIN','FILL','PRESSURE'].includes(code);
+    ringMat.color.setHex(isErr ? 0xef4444 : 0x3b82f6);
+  }
+}
+
+function showErr(e){
+  cur=e[0];selectedPartKey=null;
+  const TL=TL_I18N[lang], UT=UI_TEXT[lang], PI=PARTS_I18N[lang];
+  tt.textContent=(e[2]==='proc'?'':e[0]+' · ')+e[1];
+  tb.textContent=TL[e[2]][0];tb.style.color=TL[e[2]][1];
+  td.textContent=UT.partsInvolved + e[3].map(k=>PI[k]?PI[k][0]:k).join(', ')+'.';
+  ts.innerHTML='';e[4].forEach(s=>{const li=document.createElement('li');li.textContent=s;ts.appendChild(li);});
+  document.getElementById('hud-sel-val').textContent = (e[2]==='proc'?'':e[0]+' · ')+e[1];
+  document.getElementById('hud-sel-val').style.color = e[2]==='tech' ? '#ff8078' : (e[2]==='proc'||e[2]==='you' ? '#8fd16a' : '#f0b45a');
+  setHL(e[3]);fx(e[0]);
+  document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.c===e[0]));
+}
+
+function drawChips(){
+  chips.innerHTML='';
+  const E=getEntries(), TL=TL_I18N[lang], LB=LB_I18N[lang];
+  E.forEach(e=>{
+    if(filt!=='all'&&e[2]!==filt)return;
+    const b=document.createElement('button');
+    b.className='chip'+(cur===e[0]?' on':'');
+    b.dataset.c=e[0];
+    b.textContent=LB[e[0]]||e[0];
+    if(LB[e[0]])b.style.fontFamily='inherit';
+    b.style.borderLeft='4px solid '+TL[e[2]][2];
+    b.addEventListener('click',()=>showErr(e));
+    chips.appendChild(b);
+  });
+}
+
+let playing=true;
+function updateLanguage(){
+  const UT=UI_TEXT[lang];
+  document.documentElement.lang=lang;
+  document.getElementById('ui-h1').textContent=UT.h1;
+  document.getElementById('ui-lead').textContent=UT.lead;
+  document.getElementById('g1').textContent=UT.g1;
+  document.getElementById('g2').textContent=UT.g2;
+  document.getElementById('g3').textContent=UT.g3;
+  document.getElementById('g4').textContent=UT.g4;
+  document.getElementById('g5').textContent=UT.g5;
+  document.getElementById('ui-pnote').textContent=UT.pnote;
+  document.getElementById('ui-find-h2').textContent=UT.findH2;
+  document.getElementById('q').placeholder=UT.qPh;
+  document.getElementById('go').textContent=UT.goBtn;
+  document.getElementById('f-all').textContent=UT.fAll;
+  document.getElementById('f-proc').innerHTML=UT.fProc;
+  document.getElementById('f-you').innerHTML=UT.fYou;
+  document.getElementById('f-reset').innerHTML=UT.fReset;
+  document.getElementById('f-tech').innerHTML=UT.fTech;
+  document.getElementById('hud-sys-lbl').textContent=UT.hudSysLbl;
+  document.getElementById('hud-sys-val').textContent=UT.hudSysNormal;
+  document.getElementById('hud-sel-lbl').textContent=UT.hudSelLbl;
+  document.getElementById('ui-hint').textContent=UT.hint;
+  document.getElementById('pz').textContent=playing?UT.pzPause:UT.pzResume;
+  document.getElementById('cam-front').textContent=UT.camFront;
+  document.getElementById('cam-panel').textContent=UT.camPanel;
+  document.getElementById('cam-bottom').textContent=UT.camBottom;
+  document.getElementById('cam-rad').textContent=UT.camRad;
+  document.getElementById('ui-legend').innerHTML=UT.legend;
+  document.getElementById('ui-warn').innerHTML=UT.warn;
+  document.getElementById('ui-src-h2').textContent=UT.srcH2;
+
+  document.querySelectorAll('.lang-group button[data-lang]').forEach(b=>{
+    b.classList.toggle('active', b.dataset.lang===lang);
+  });
+
+  drawChips();
+  const E=getEntries();
+  if(cur){
+    const found=E.find(x=>x[0]===cur);
+    if(found)showErr(found);
+  } else if(selectedPartKey){
+    showPartInfo(selectedPartKey);
+  } else {
+    tt.textContent=UT.ttDefault;
+    document.getElementById('hud-sel-val').textContent=UT.hudSelDefault;
+  }
+}
+
+function showPartInfo(key){
+  selectedPartKey=key;cur=null;drawChips();fx('');
+  const UT=UI_TEXT[lang], PI=PARTS_I18N[lang], E=getEntries(), LB=LB_I18N[lang];
+  const info=PI[key]||[key,''];
+  const rel=E.filter(x=>x[3].indexOf(key)>=0).map(x=>LB[x[0]]||x[0]);
+  tt.textContent=info[0];tb.textContent='';td.textContent=info[1];
+  ts.innerHTML='';
+  if(rel.length){
+    const li=document.createElement('li');li.style.listStyle='none';
+    li.textContent=UT.related+rel.join(', ');
+    ts.appendChild(li);
+  }
+  document.getElementById('hud-sel-val').textContent=info[0];
+  document.getElementById('hud-sel-val').style.color='#7fb0ff';
+  setHL([key]);fly=null;
+}
+
+document.querySelectorAll('.lang-group button[data-lang]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    lang=b.dataset.lang;
+    try{localStorage.setItem('daikin-lang',lang);}catch(e){}
+    updateLanguage();
+  });
+});
+
+document.querySelectorAll('.f').forEach(b=>b.addEventListener('click',()=>{
+  filt=b.dataset.t;
+  document.querySelectorAll('.f').forEach(x=>x.classList.toggle('on',x===b));
+  drawChips();
+}));
+
+const q=document.getElementById('q'),qe=document.getElementById('qe');
+function search(){
+  const UT=UI_TEXT[lang], E=getEntries();
+  let v=q.value.trim().toUpperCase().replace(/\s+/g,'').replace(/^ERR/,'');
+  if(!v){qe.textContent=UT.errEmpty;return;}
+  if(/^\d+$/.test(v)&&v.length<=2)v='HJ-'+(v.length===1?'0'+v:v);
+  if(v.indexOf('-')<0&&v.length>2)v=v.slice(0,2)+'-'+v.slice(2);
+  const e=E.find(x=>x[0]===v);
+  if(!e){qe.textContent=UT.errNotFound;return;}
+  qe.textContent='';showErr(e);
+}
+document.getElementById('go').addEventListener('click',search);
+q.addEventListener('keydown',ev=>{if(ev.key==='Enter')search();});
+q.addEventListener('input',()=>{qe.textContent='';});
+
+if(renderer){
+  const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),dom=renderer.domElement;let down=null;
+  dom.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
+  dom.addEventListener('pointerup',e=>{
+    if(!down)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(mv>5)return;
+    const r=dom.getBoundingClientRect();
+    mouse.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(mouse,camera);
+    const h=ray.intersectObjects(list,false);
+    if(!h.length)return;
+    showPartInfo(h[0].object.userData.key);
+  });
+
+  const pz=document.getElementById('pz');
+  pz.addEventListener('click',()=>{
+    playing=!playing;
+    pz.textContent=playing?UI_TEXT[lang].pzPause:UI_TEXT[lang].pzResume;
+  });
+  document.getElementById('cam-front').addEventListener('click',()=>{fly=null;camera.position.copy(homePos);controls.target.copy(homeTgt);controls.update();});
+  document.getElementById('cam-panel').addEventListener('click',()=>{fly=null;camera.position.set(0,-3.2,11.5);controls.target.set(0,-3.6,1.6);controls.update();});
+  document.getElementById('cam-bottom').addEventListener('click',()=>{fly=null;camera.position.set(0,-13.5,9.5);controls.target.set(0,-5.5,0.4);controls.update();});
+  document.getElementById('cam-rad').addEventListener('click',()=>{fly=null;camera.position.set(-9.5,-3.2,10.5);controls.target.set(-9.5,-4.6,0);controls.update();});
+
+  const resize=()=>{const w=el.clientWidth||600,h=el.clientHeight||440;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  resize();new ResizeObserver(resize).observe(el);
+
+  let clock=0,last=performance.now(),tot=0;const p=new THREE.Vector3();
+  const loop=now=>{
+    requestAnimationFrame(loop);
+    const dt=Math.min((now-last)/1000,0.1);last=now;tot+=dt;
+    if(playing)clock+=dt;
+    flows.forEach(f=>{f.cp.getPointAt(((clock*0.9/f.len)+f.o)%1,p);f.m.position.copy(p);});
+    if(drip.visible)drops.forEach(d=>{const u=((clock*0.8)+d.o)%1;d.m.position.set(-2.6,1.25-u*1.7,0.2);});
+    const k=0.5+0.5*Math.sin(tot*5);
+    hl.forEach(m=>{if(m.material.emissive)m.material.emissive.setRGB(0.9*k,0.55*k,0.05*k);});
+    if(fly){
+      fly.t=Math.min(1,fly.t+dt*1.5);
+      const nt=new THREE.Vector3().lerpVectors(fly.from,fly.to,fly.t);
+      const dlt=new THREE.Vector3().subVectors(nt,controls.target);
+      controls.target.copy(nt);camera.position.add(dlt);
+      if(fly.t>=1)fly=null;
+    }
+    controls.update();renderer.render(scene,camera);
+  };
+  requestAnimationFrame(loop);
+}
+
+updateLanguage();
+}
+</script>
+</body>
+</html>
